@@ -3,8 +3,7 @@
   "services": {
     "app": {
       "root": ".",
-      "entrypoint": "Dockerfile",
-      "maxDuration": 300
+      "entrypoint": "Dockerfile"
     }
   },
   "rewrites": [
