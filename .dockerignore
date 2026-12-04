@@ -1,0 +1,9 @@
+.git
+.env
+.env.*
+tests
+vendor
+node_modules
+database/database.sqlite
+.vercel
+.phpunit.cache
