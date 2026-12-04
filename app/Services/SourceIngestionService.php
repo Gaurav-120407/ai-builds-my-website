@@ -244,7 +244,6 @@ class SourceIngestionService
 
             $options = [
                 'allow_redirects' => false,
-                'stream' => true,
             ];
             if (defined('CURLOPT_RESOLVE')) {
                 $options['curl'] = [

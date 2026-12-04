@@ -378,7 +378,7 @@ PROMPT;
         }
 
         $configuredModel = (string) config('services.gemini.model', 'gemini-3.5-flash-lite');
-        $modelsToTry = array_values(array_unique([$configuredModel, 'gemini-3.5-flash-lite', 'gemini-3.6-flash']));
+        $modelsToTry = array_values(array_unique([$configuredModel, 'gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.5-flash']));
         $baseUrl = rtrim((string) config('services.gemini.base_url', 'https://generativelanguage.googleapis.com/v1beta'), '/');
 
         $payload = [
@@ -445,7 +445,7 @@ PROMPT;
                 break;
             }
 
-            if (($status ?? 0) !== 404) {
+            if (! in_array($status ?? 0, [404, 429, 503], true)) {
                 break;
             }
         }

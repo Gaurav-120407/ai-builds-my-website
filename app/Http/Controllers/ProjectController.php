@@ -410,7 +410,9 @@ class ProjectController extends Controller
             }
             $builder->generateAndPersistSite($project, $verifiedFacts);
         } catch (\Throwable $e) {
-            return back()->withInput()->with('error', 'The AI service is busy. Your sources are saved. Try again.');
+            return redirect()
+                ->route('projects.clarify', $project)
+                ->with('error', 'The AI service is busy. Your sources are saved. Try again.');
         }
 
         return redirect()
