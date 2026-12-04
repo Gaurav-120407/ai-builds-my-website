@@ -128,13 +128,32 @@
                                     placeholder="Paste text from {{ $source->label ?: 'this blocked page' }} here..."
                                     class="w-full rounded-xl border border-amber-500/30 bg-[#121217] px-3.5 py-2.5 text-sm text-[#f7f2e8] placeholder-[#6e6659] focus:border-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"></textarea>
                             </div>
-                            <div class="flex flex-wrap items-end justify-between gap-3">
-                                <div class="min-w-0 flex-1">
-                                    <label for="screenshots_{{ $source->id }}" class="block text-[11px] font-semibold uppercase tracking-wider text-amber-200 mb-1">
-                                        Screenshot or File (Optional)
-                                    </label>
-                                    <input id="screenshots_{{ $source->id }}" type="file" name="screenshots[]" multiple accept=".jpg,.jpeg,.png,.webp,.gif,.pdf,.txt,.csv,.tsv,.md,.json"
-                                        class="block w-full text-xs text-amber-200 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border file:border-amber-400/40 file:bg-amber-500/20 file:text-amber-100 file:font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300">
+                            <div class="flex flex-wrap items-end justify-between gap-3" x-data="multiFileUploader()">
+                                <div class="min-w-0 flex-1 space-y-2">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <label for="screenshots_{{ $source->id }}" class="block text-[11px] font-semibold uppercase tracking-wider text-amber-200">
+                                            Screenshots, PDFs or Files (Optional)
+                                        </label>
+                                        <label for="screenshots_{{ $source->id }}" class="rounded-lg border border-amber-400/40 bg-amber-500/20 px-2.5 py-1 text-[11px] font-semibold text-amber-100 hover:bg-amber-500/30 cursor-pointer">
+                                            + Add Files
+                                        </label>
+                                    </div>
+                                    <input id="screenshots_{{ $source->id }}" type="file" name="screenshots[]" x-ref="fileInput" multiple
+                                        accept=".jpg,.jpeg,.png,.webp,.gif,.pdf,.txt,.csv,.tsv,.md,.json,.docx,.xlsx,.xml,.rtf"
+                                        @change="addFiles($event.target.files)"
+                                        class="visually-hidden">
+                                    <template x-if="files.length > 0">
+                                        <div class="flex flex-wrap gap-1.5 pt-1">
+                                            <template x-for="item in files" :key="item.id">
+                                                <span class="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/30 bg-amber-500/10 px-2 py-1 text-[11px] text-amber-100">
+                                                    <span class="max-w-[140px] truncate" x-text="item.name"></span>
+                                                    <button type="button" @click="removeFile(item.id)" :aria-label="'Remove ' + item.name"
+                                                        class="h-5 w-5 rounded hover:bg-rose-500/30 text-amber-200 hover:text-rose-200 font-bold flex items-center justify-center cursor-pointer">×</button>
+                                                </span>
+                                            </template>
+                                        </div>
+                                    </template>
+                                    <p class="sr-only" role="status" aria-live="polite" x-text="statusMessage"></p>
                                 </div>
                                 <button type="submit" :disabled="reanalyzing"
                                     class="gold-btn shrink-0 rounded-xl px-4 py-2 text-xs font-bold disabled:opacity-60 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f7e3a1]">

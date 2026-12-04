@@ -139,6 +139,10 @@ class SourceIngestionService
         'tsv' => ['text/tab-separated-values', 'text/plain'],
         'md' => ['text/markdown', 'text/plain'],
         'json' => ['application/json', 'text/plain'],
+        'xml' => ['application/xml', 'text/xml', 'text/plain'],
+        'rtf' => ['application/rtf', 'text/rtf', 'text/plain'],
+        'docx' => ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/zip', 'application/octet-stream'],
+        'xlsx' => ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/zip', 'application/octet-stream'],
     ];
 
     private const RASTER_EXTENSIONS = [
@@ -148,6 +152,17 @@ class SourceIngestionService
         'webp' => IMAGETYPE_WEBP,
         'gif' => IMAGETYPE_GIF,
     ];
+
+    public static function classifyUploadedKind(UploadedFile $file): string
+    {
+        $ext = strtolower($file->getClientOriginalExtension());
+
+        if (isset(self::RASTER_EXTENSIONS[$ext])) {
+            return 'photo';
+        }
+
+        return $ext === 'pdf' ? 'pdf' : 'price_list';
+    }
 
     public function ingestUploadedFile(Project $project, UploadedFile $file, string $kind): ProjectSource
     {
@@ -172,16 +187,19 @@ class SourceIngestionService
         }
 
         $assetDisk = (string) config('filesystems.asset_disk', 'local');
-        $rawBytes = null;
+        $rawBytes = @file_get_contents((string) $file->getRealPath());
+        if ($rawBytes === false) {
+            throw new \RuntimeException("Unable to read uploaded file '{$originalName}'.");
+        }
+
+        // Extract text (and structurally validate docx/xlsx archives) before persisting
+        $extractedText = $this->extractReadableText($ext, $rawBytes, $originalName);
 
         if ($assetDisk === 'database') {
-            $rawBytes = @file_get_contents($file->getRealPath());
-            if ($rawBytes === false) {
-                throw new \RuntimeException("Unable to read uploaded file '{$originalName}'.");
-            }
             $storedPath = "projects/{$project->id}/{$kind}/" . Str::random(40) . ($ext !== '' ? ".{$ext}" : '');
         } else {
             $storedPath = $file->store("projects/{$project->id}/{$kind}", 'local');
+            $rawBytes = null;
         }
 
         $assetKind = match (true) {
@@ -201,16 +219,7 @@ class SourceIngestionService
             'sort_order' => $project->assets()->count() + 1,
         ]);
 
-        $extractedText = null;
-        $status = 'ready_for_ai';
-
-        if (in_array($ext, ['txt', 'csv', 'tsv', 'md', 'json'], true)) {
-            $raw = $assetDisk === 'database'
-                ? $rawBytes
-                : Storage::disk('local')->get($storedPath);
-            $extractedText = Str::limit(trim((string) $raw), 15000, "\n...[truncated]");
-            $status = 'fetched';
-        }
+        $status = $extractedText !== null ? 'fetched' : 'ready_for_ai';
 
         return ProjectSource::create([
             'project_id' => $project->id,
@@ -222,6 +231,92 @@ class SourceIngestionService
             'extracted_text' => $extractedText,
             'metadata' => ['size' => $file->getSize()],
         ]);
+    }
+
+    private function extractReadableText(string $ext, string $rawBytes, string $originalName): ?string
+    {
+        if (in_array($ext, ['txt', 'csv', 'tsv', 'md', 'json'], true)) {
+            return Str::limit(trim($rawBytes), 15000, "\n...[truncated]");
+        }
+
+        if ($ext === 'xml') {
+            $text = html_entity_decode(strip_tags(str_replace('>', '> ', $rawBytes)), ENT_QUOTES | ENT_XML1, 'UTF-8');
+            $normalized = preg_replace('/\s+/', ' ', trim($text)) ?? '';
+
+            return $normalized !== '' ? Str::limit($normalized, 15000, "\n...[truncated]") : null;
+        }
+
+        if ($ext === 'rtf') {
+            $text = preg_replace('/\{\\\\[^{}]+?\}/', ' ', $rawBytes) ?? $rawBytes;
+            $text = preg_replace('/\\\\[a-z]+\-?\d*\s?/i', ' ', $text) ?? $text;
+            $text = str_replace(['{', '}'], ' ', $text);
+            $normalized = preg_replace('/\s+/', ' ', trim($text)) ?? '';
+
+            return $normalized !== '' ? Str::limit($normalized, 15000, "\n...[truncated]") : null;
+        }
+
+        if (in_array($ext, ['docx', 'xlsx'], true)) {
+            return $this->extractOfficeOpenXmlText($ext, $rawBytes, $originalName);
+        }
+
+        return null;
+    }
+
+    private function extractOfficeOpenXmlText(string $ext, string $rawBytes, string $originalName): ?string
+    {
+        if (! class_exists(\ZipArchive::class)) {
+            throw new \InvalidArgumentException("Archive extension unavailable to read '{$originalName}'.");
+        }
+
+        $tmpPath = tempnam(sys_get_temp_dir(), 'upload_ooxml_');
+        if ($tmpPath === false) {
+            return null;
+        }
+
+        try {
+            file_put_contents($tmpPath, $rawBytes);
+            $zip = new \ZipArchive();
+            if ($zip->open($tmpPath) !== true) {
+                throw new \InvalidArgumentException("Uploaded file '{$originalName}' is not a valid {$ext} document.");
+            }
+
+            $chunks = [];
+            if ($ext === 'docx') {
+                $xml = $zip->getFromName('word/document.xml');
+                if ($xml === false) {
+                    $zip->close();
+                    throw new \InvalidArgumentException("Uploaded file '{$originalName}' is not a valid DOCX document.");
+                }
+                $xml = str_replace(['</w:p>', '</w:tr>', '</w:tc>'], ["\n", "\n", ' | '], $xml);
+                $chunks[] = trim(html_entity_decode(strip_tags($xml), ENT_QUOTES | ENT_XML1, 'UTF-8'));
+            } else {
+                $workbook = $zip->getFromName('xl/workbook.xml');
+                if ($workbook === false) {
+                    $zip->close();
+                    throw new \InvalidArgumentException("Uploaded file '{$originalName}' is not a valid XLSX spreadsheet.");
+                }
+                $sharedXml = $zip->getFromName('xl/sharedStrings.xml');
+                if (is_string($sharedXml)) {
+                    $sharedXml = str_replace('</si>', "\n", $sharedXml);
+                    $chunks[] = trim(html_entity_decode(strip_tags($sharedXml), ENT_QUOTES | ENT_XML1, 'UTF-8'));
+                }
+                for ($i = 0; $i < $zip->numFiles; $i++) {
+                    $name = (string) $zip->getNameIndex($i);
+                    if (preg_match('/^xl\/worksheets\/sheet\d+\.xml$/i', $name)) {
+                        $sheetXml = (string) $zip->getFromIndex($i);
+                        $sheetXml = str_replace(['</row>', '</c>'], ["\n", ' | '], $sheetXml);
+                        $chunks[] = trim(html_entity_decode(strip_tags($sheetXml), ENT_QUOTES | ENT_XML1, 'UTF-8'));
+                    }
+                }
+            }
+            $zip->close();
+
+            $combined = preg_replace('/[ \t]+/', ' ', trim(implode("\n", array_filter($chunks)))) ?? '';
+
+            return $combined !== '' ? Str::limit($combined, 15000, "\n...[truncated]") : '';
+        } finally {
+            @unlink($tmpPath);
+        }
     }
 
     /**

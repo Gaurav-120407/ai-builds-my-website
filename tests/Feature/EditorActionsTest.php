@@ -455,4 +455,84 @@ class EditorActionsTest extends TestCase
         $foodPreview->assertSee('Fraunces', false);
         $foodPreview->assertDontSee('#09090b', false);
     }
+
+    public function test_unified_attachments_accepts_multiple_mixed_files_and_exposes_remove_controls(): void
+    {
+        Storage::fake('local');
+        config(['services.gemini.key' => 'test-key']);
+
+        $home = $this->get(route('projects.index'));
+        $home->assertOk();
+        $home->assertSee('name="attachments[]"', false);
+        $home->assertSee('multiFileUploader()', false);
+        $home->assertSee('removeFile(item.id)', false);
+        $home->assertSee('clearAll()', false);
+
+        // SVG still rejected inside unified attachments[]
+        $svg = UploadedFile::fake()->createWithContent('bad.svg', '<svg><script>alert(1)</script></svg>');
+        $this->post(route('projects.store'), [
+            'business_name' => 'Unsafe SVG Check',
+            'attachments' => [$svg],
+        ])->assertSessionHasErrors('attachments.0');
+        $this->assertDatabaseCount('projects', 0);
+
+        Http::fake([
+            'https://generativelanguage.googleapis.com/*' => Http::sequence()
+                ->push(['candidates' => [['content' => ['parts' => [['text' => json_encode([
+                    'candidate_businesses' => [],
+                    'facts' => [
+                        'business_name' => ['value' => 'Vista Eyewear', 'source' => 'rates.csv'],
+                        'city' => ['value' => 'Mumbai', 'source' => 'brochure.docx'],
+                        'phone' => ['value' => '+91 98201 55555', 'source' => 'brochure.docx'],
+                    ],
+                    'conflicts' => [],
+                    'missing_fields' => [],
+                ])]]]]]], 200)
+                ->push(['candidates' => [['content' => ['parts' => [['text' => json_encode([
+                    'theme' => ['preset' => 'modern', 'layout_style' => 'catalog_grid', 'font_pairing' => 'geometric', 'primary_color' => '#000042', 'accent_color' => '#00b4d8'],
+                    'section_order' => ['hero', 'about', 'services', 'gallery', 'contact'],
+                    'sections' => [
+                        'hero' => ['title' => 'Hero', 'is_visible' => true, 'content' => ['badge' => 'Optical', 'headline' => 'Vista Eyewear', 'subheadline' => 'Mumbai', 'cta_text' => 'Call', 'cta_target' => '#contact', 'cover_photo_id' => null]],
+                        'about' => ['title' => 'About', 'is_visible' => true, 'content' => ['heading' => 'Story', 'story' => 'Mumbai optical studio.', 'highlights' => []]],
+                        'services' => ['title' => 'Services', 'is_visible' => true, 'content' => ['heading' => 'Rates', 'subtitle' => '', 'items' => [['name' => 'Eye Exam', 'description' => 'Free test', 'price' => 'INR 0']]]],
+                        'gallery' => ['title' => 'Gallery', 'is_visible' => true, 'content' => ['heading' => 'Photos', 'subtitle' => '', 'photo_ids' => []]],
+                        'contact' => ['title' => 'Contact', 'is_visible' => true, 'content' => ['heading' => 'Visit', 'phone' => '+91 98201 55555', 'email' => '', 'address' => '', 'city' => 'Mumbai', 'hours' => '', 'website' => '', 'google_business_url' => '', 'social_links' => []]],
+                    ],
+                ])]]]]]], 200),
+        ]);
+
+        // Create valid DOCX in temp path
+        $docxTmp = tempnam(sys_get_temp_dir(), 'test_docx_');
+        $zip = new \ZipArchive();
+        $zip->open($docxTmp, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
+        $zip->addFromString('[Content_Types].xml', '<Types/>');
+        $zip->addFromString('word/document.xml', '<w:document><w:body><w:p><w:r><w:t>Vista Eyewear Mumbai Phone +91 98201 55555</w:t></w:r></w:p></w:body></w:document>');
+        $zip->close();
+        $docxBytes = (string) file_get_contents($docxTmp);
+        @unlink($docxTmp);
+
+        $photo = UploadedFile::fake()->image('storefront.jpg');
+        $pdf = UploadedFile::fake()->createWithContent('menu.pdf', "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF");
+        $csv = UploadedFile::fake()->createWithContent('rates.csv', "Service,Price\nEye Exam,INR 0\n");
+        $docx = UploadedFile::fake()->createWithContent('brochure.docx', $docxBytes);
+
+        $this->post(route('projects.store'), [
+            'business_name' => 'Vista Eyewear',
+            'city' => 'Mumbai',
+            'attachments' => [$photo, $pdf, $csv, $docx],
+        ])->assertRedirect();
+
+        $project = Project::where('business_name', 'Vista Eyewear')->firstOrFail();
+
+        $this->assertSame(1, $project->photos()->count());
+        $this->assertSame(3, $project->assets()->where('kind', 'document')->count());
+        $this->assertDatabaseHas('project_sources', [
+            'project_id' => $project->id,
+            'type' => 'price_list',
+            'label' => 'brochure.docx',
+            'status' => 'fetched',
+        ]);
+        $docxSource = $project->sources()->where('label', 'brochure.docx')->firstOrFail();
+        $this->assertStringContainsString('Vista Eyewear Mumbai Phone +91 98201 55555', (string) $docxSource->extracted_text);
+    }
 }

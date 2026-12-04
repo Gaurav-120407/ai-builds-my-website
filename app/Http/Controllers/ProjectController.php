@@ -86,24 +86,27 @@ class ProjectController extends Controller
         }
 
         try {
-            foreach ($request->file('documents', []) as $i => $doc) {
-                $kind = strtolower($doc->getClientOriginalExtension()) === 'pdf' ? 'pdf' : 'price_list';
-                try {
-                    $ingestion->ingestUploadedFile($project, $doc, $kind);
-                } catch (\InvalidArgumentException $e) {
-                    $project->delete();
+            $uploadGroups = [
+                'attachments' => null,
+                'documents' => 'document_auto',
+                'photos' => 'photo',
+            ];
 
-                    return back()->withInput()->withErrors(["documents.{$i}" => $e->getMessage()]);
-                }
-            }
+            foreach ($uploadGroups as $field => $fixedKind) {
+                foreach ($request->file($field, []) as $i => $uploaded) {
+                    $kind = match ($fixedKind) {
+                        'photo' => 'photo',
+                        'document_auto' => strtolower($uploaded->getClientOriginalExtension()) === 'pdf' ? 'pdf' : 'price_list',
+                        default => SourceIngestionService::classifyUploadedKind($uploaded),
+                    };
 
-            foreach ($request->file('photos', []) as $i => $photo) {
-                try {
-                    $ingestion->ingestUploadedFile($project, $photo, 'photo');
-                } catch (\InvalidArgumentException $e) {
-                    $project->delete();
+                    try {
+                        $ingestion->ingestUploadedFile($project, $uploaded, $kind);
+                    } catch (\InvalidArgumentException $e) {
+                        $project->delete();
 
-                    return back()->withInput()->withErrors(["photos.{$i}" => $e->getMessage()]);
+                        return back()->withInput()->withErrors(["{$field}.{$i}" => $e->getMessage()]);
+                    }
                 }
             }
         } catch (\Throwable $e) {
@@ -169,7 +172,7 @@ class ProjectController extends Controller
 
         $validated = $request->validate([
             'supplemental_notes' => ['nullable', 'string', 'max:8000'],
-            'screenshots.*' => ['nullable', 'file', 'max:10240', 'mimes:jpg,jpeg,png,webp,gif,pdf,txt,csv,tsv,md,json'],
+            'screenshots.*' => ['nullable', 'file', 'max:10240', 'mimes:jpg,jpeg,png,webp,gif,pdf,txt,csv,tsv,md,json,docx,xlsx,xml,rtf'],
         ]);
 
         $hasSupplementalNotes = ! empty(trim((string) ($validated['supplemental_notes'] ?? '')));

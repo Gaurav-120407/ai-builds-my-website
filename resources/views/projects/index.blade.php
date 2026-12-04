@@ -23,11 +23,7 @@
 <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
     {{-- Left: Luxury Intake Form --}}
     <div class="lg:col-span-7 obsidian-card rounded-2xl p-6 sm:p-8 relative overflow-hidden"
-        x-data="{
-            submitting: false,
-            docNames: [],
-            photoNames: []
-        }">
+        x-data="{ submitting: false }">
         <div class="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#d4af37] to-transparent"></div>
 
         <div class="flex items-center justify-between gap-4 mb-6">
@@ -73,28 +69,84 @@
                 <p class="mt-1.5 text-[11px] text-[#8f887b]">If Instagram/Facebook blocks scraping, we pause and ask you directly rather than guessing.</p>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <label for="documents" class="block rounded-xl border border-dashed border-[#d4af37]/35 bg-[#0e0e13] hover:border-[#e5c158]/70 hover:bg-[#13120e] p-4 cursor-pointer transition focus-within:ring-2 focus-within:ring-[#e5c158]">
-                    <span class="block text-xs font-semibold uppercase tracking-wider text-[#e5c158] mb-1">PDFs &amp; Price Lists</span>
-                    <span class="block text-[11px] text-[#9c9588] mb-3">Menus, brochures, CSV/TXT/MD/JSON rates (max 10MB per file)</span>
-                    <input type="file" id="documents" name="documents[]" multiple accept=".pdf,.txt,.csv,.tsv,.md,.json,.jpg,.jpeg,.png,.webp,.gif"
-                        @change="docNames = Array.from($event.target.files).map(f => f.name)"
-                        class="block w-full text-xs text-[#cfc8ba] file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border file:border-[#d4af37]/40 file:text-xs file:font-semibold file:bg-[#d4af37]/15 file:text-[#f3dfb0] hover:file:bg-[#d4af37]/25 cursor-pointer focus-visible:outline-none">
-                    <template x-if="docNames.length > 0">
-                        <p class="mt-2 text-[11px] text-emerald-300 truncate" x-text="docNames.length + ' file(s): ' + docNames.join(', ')"></p>
-                    </template>
-                </label>
+            <div x-data="multiFileUploader()"
+                @dragover.prevent="dragging = true"
+                @dragleave.prevent="dragging = false"
+                @drop.prevent="handleDrop($event)"
+                class="rounded-xl border border-dashed p-4 sm:p-5 transition"
+                :class="dragging ? 'border-[#e5c158] bg-[#17140d]' : 'border-[#d4af37]/35 bg-[#0e0e13]'">
 
-                <label for="photos" class="block rounded-xl border border-dashed border-[#d4af37]/35 bg-[#0e0e13] hover:border-[#e5c158]/70 hover:bg-[#13120e] p-4 cursor-pointer transition focus-within:ring-2 focus-within:ring-[#e5c158]">
-                    <span class="block text-xs font-semibold uppercase tracking-wider text-[#e5c158] mb-1">Business Photos</span>
-                    <span class="block text-[11px] text-[#9c9588] mb-3">JPG, PNG, WEBP, GIF — storefront &amp; products (max 10MB per file)</span>
-                    <input type="file" id="photos" name="photos[]" multiple accept=".jpg,.jpeg,.png,.webp,.gif"
-                        @change="photoNames = Array.from($event.target.files).map(f => f.name)"
-                        class="block w-full text-xs text-[#cfc8ba] file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border file:border-[#d4af37]/40 file:text-xs file:font-semibold file:bg-[#d4af37]/15 file:text-[#f3dfb0] hover:file:bg-[#d4af37]/25 cursor-pointer focus-visible:outline-none">
-                    <template x-if="photoNames.length > 0">
-                        <p class="mt-2 text-[11px] text-emerald-300 truncate" x-text="photoNames.length + ' photo(s): ' + photoNames.join(', ')"></p>
-                    </template>
-                </label>
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                        <label for="attachments" class="block text-xs font-semibold uppercase tracking-wider text-[#e5c158] cursor-pointer">
+                            Files, PDFs &amp; Business Photos
+                        </label>
+                        <p id="attachments-help" class="text-[11px] text-[#9c9588] mt-1">
+                            Upload multiple files together or add more in batches — images (JPG, PNG, WEBP, GIF), PDFs, Word (.DOCX), Excel (.XLSX), CSV, TXT, MD, JSON, XML, or RTF (max 10MB each).
+                        </p>
+                    </div>
+                    <label for="attachments"
+                        class="shrink-0 inline-flex items-center gap-1.5 rounded-lg border border-[#d4af37]/45 bg-[#d4af37]/15 px-3.5 py-2 text-xs font-semibold text-[#f3dfb0] hover:bg-[#d4af37]/25 cursor-pointer transition">
+                        <span>+ Add Files / Images</span>
+                    </label>
+                </div>
+
+                <input type="file"
+                    id="attachments"
+                    name="attachments[]"
+                    x-ref="fileInput"
+                    multiple
+                    aria-describedby="attachments-help"
+                    accept=".jpg,.jpeg,.png,.webp,.gif,.pdf,.txt,.csv,.tsv,.md,.json,.docx,.xlsx,.xml,.rtf"
+                    @change="addFiles($event.target.files)"
+                    class="visually-hidden">
+
+                <div x-show="files.length === 0" class="mt-3 rounded-lg border border-white/5 bg-[#0a0a0e]/70 px-3 py-4 text-center">
+                    <label for="attachments" class="block text-xs text-[#cfc8ba] cursor-pointer">
+                        Drag &amp; drop photos, brochures, menus, or spreadsheets here, or click <span class="text-[#e5c158] font-semibold underline">+ Add Files / Images</span>
+                    </label>
+                </div>
+
+                <template x-if="files.length > 0">
+                    <div class="mt-4 space-y-2.5">
+                        <div class="flex items-center justify-between text-[11px] text-[#cfc8ba]">
+                            <span class="font-semibold text-emerald-300" x-text="files.length + ' file(s) attached'"></span>
+                            <button type="button" @click="clearAll()"
+                                class="rounded px-2 py-0.5 text-[11px] font-semibold text-rose-300 hover:bg-rose-500/15 hover:text-rose-200 transition cursor-pointer">
+                                Clear all
+                            </button>
+                        </div>
+
+                        <ul class="grid grid-cols-1 sm:grid-cols-2 gap-2.5" aria-label="Selected files">
+                            <template x-for="item in files" :key="item.id">
+                                <li class="flex items-center justify-between gap-2.5 rounded-xl border border-white/10 bg-[#14141a] p-2.5">
+                                    <div class="flex items-center gap-2.5 min-w-0">
+                                        <template x-if="item.isImage && item.previewUrl">
+                                            <img :src="item.previewUrl" :alt="item.name" class="h-10 w-10 shrink-0 rounded-lg object-cover border border-white/10">
+                                        </template>
+                                        <template x-if="!item.isImage">
+                                            <span class="h-10 w-10 shrink-0 rounded-lg border border-[#d4af37]/30 bg-[#d4af37]/10 text-[#f3dfb0] text-[10px] font-bold flex items-center justify-center"
+                                                x-text="item.ext"></span>
+                                        </template>
+                                        <div class="min-w-0">
+                                            <p class="text-xs font-medium text-[#f4efe6] truncate" :title="item.name" x-text="item.name"></p>
+                                            <p class="text-[10px] text-[#9c9588]" x-text="item.sizeLabel + ' · ' + (item.isImage ? 'Photo + AI' : 'Document / Data')"></p>
+                                        </div>
+                                    </div>
+                                    <button type="button"
+                                        @click="removeFile(item.id)"
+                                        :aria-label="'Remove ' + item.name"
+                                        title="Remove file"
+                                        class="shrink-0 h-8 w-8 rounded-lg border border-white/10 bg-white/[0.04] text-[#cfc8ba] hover:border-rose-400/50 hover:bg-rose-500/20 hover:text-rose-200 flex items-center justify-center text-sm font-bold transition cursor-pointer">
+                                        ×
+                                    </button>
+                                </li>
+                            </template>
+                        </ul>
+                    </div>
+                </template>
+
+                <p class="sr-only" role="status" aria-live="polite" x-text="statusMessage"></p>
             </div>
 
             <div>

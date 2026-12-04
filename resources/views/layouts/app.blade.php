@@ -12,8 +12,110 @@
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     @include('partials.tailwind-config')
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        document.addEventListener('alpine:init', () => {
+            Alpine.data('multiFileUploader', () => ({
+                files: [],
+                dragging: false,
+                statusMessage: '',
+                nextKey: 1,
+                addFiles(fileList) {
+                    if (!fileList || fileList.length === 0) {
+                        this.syncInput();
+                        return;
+                    }
+                    const existing = new Set(
+                        this.files.map((item) => `${item.file.name}:${item.file.size}:${item.file.lastModified}`)
+                    );
+                    let added = 0;
+                    for (const file of Array.from(fileList)) {
+                        const dedupeKey = `${file.name}:${file.size}:${file.lastModified}`;
+                        if (existing.has(dedupeKey)) {
+                            continue;
+                        }
+                        existing.add(dedupeKey);
+                        const dot = file.name.lastIndexOf('.');
+                        const ext = dot !== -1 ? file.name.slice(dot + 1).toUpperCase() : 'FILE';
+                        const isImage = file.type.startsWith('image/');
+                        const kb = file.size / 1024;
+                        const sizeLabel = kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(kb))} KB`;
+                        this.files.push({
+                            id: this.nextKey++,
+                            file,
+                            name: file.name,
+                            ext,
+                            sizeLabel,
+                            isImage,
+                            previewUrl: isImage ? URL.createObjectURL(file) : null,
+                        });
+                        added++;
+                    }
+                    this.syncInput();
+                    if (added > 0) {
+                        this.statusMessage = `${this.files.length} file(s) ready to upload.`;
+                    }
+                },
+                removeFile(id) {
+                    const idx = this.files.findIndex((item) => item.id === id);
+                    if (idx === -1) return;
+                    const [removed] = this.files.splice(idx, 1);
+                    if (removed.previewUrl) {
+                        URL.revokeObjectURL(removed.previewUrl);
+                    }
+                    this.syncInput();
+                    this.statusMessage = this.files.length
+                        ? `Removed ${removed.name}. ${this.files.length} file(s) remaining.`
+                        : `Removed ${removed.name}. No files selected.`;
+                },
+                clearAll() {
+                    for (const item of this.files) {
+                        if (item.previewUrl) {
+                            URL.revokeObjectURL(item.previewUrl);
+                        }
+                    }
+                    this.files = [];
+                    this.syncInput();
+                    this.statusMessage = 'All selected files cleared.';
+                },
+                syncInput() {
+                    const input = this.$refs.fileInput;
+                    if (!input || typeof DataTransfer === 'undefined') return;
+                    const dt = new DataTransfer();
+                    for (const item of this.files) {
+                        dt.items.add(item.file);
+                    }
+                    input.files = dt.files;
+                    if (this.files.length === 0) {
+                        input.value = '';
+                    }
+                },
+                handleDrop(event) {
+                    this.dragging = false;
+                    this.addFiles(event.dataTransfer?.files);
+                },
+                destroy() {
+                    for (const item of this.files) {
+                        if (item.previewUrl) {
+                            URL.revokeObjectURL(item.previewUrl);
+                        }
+                    }
+                },
+            }));
+        });
+    </script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <style>
+        .visually-hidden {
+            position: absolute;
+            clip-path: inset(50%);
+            overflow: hidden;
+            width: 1px;
+            height: 1px;
+            margin: -1px;
+            padding: 0;
+            border: 0;
+            white-space: nowrap;
+        }
         body {
             font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
             background-color: #08080a;

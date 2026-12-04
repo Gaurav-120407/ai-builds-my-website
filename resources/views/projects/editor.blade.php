@@ -334,14 +334,34 @@
 
                         @if ($section->section_key === 'gallery')
                             <div class="pt-3 border-t border-white/10 space-y-3">
-                                <form action="{{ route('projects.photos.upload', $project) }}" method="POST" enctype="multipart/form-data" class="flex items-center justify-between gap-2">
+                                <form action="{{ route('projects.photos.upload', $project) }}" method="POST" enctype="multipart/form-data" class="space-y-2.5" x-data="multiFileUploader()">
                                     @csrf
-                                    <label for="sec_{{ $sid }}_upload_photos" class="sr-only">Upload additional business photos</label>
-                                    <input id="sec_{{ $sid }}_upload_photos" type="file" name="photos[]" multiple required accept=".jpg,.jpeg,.png,.webp,.gif"
-                                        class="text-[11px] text-[#cfc8ba] file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border file:border-[#d4af37]/40 file:bg-[#d4af37]/15 file:text-[#f3dfb0] file:font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e5c158]">
-                                    <button type="submit" class="shrink-0 rounded-lg border border-emerald-500/40 bg-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/30 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300">
-                                        + Upload Photos
-                                    </button>
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <div class="flex items-center gap-2">
+                                            <label for="sec_{{ $sid }}_upload_photos" class="rounded-lg border border-[#d4af37]/40 bg-[#d4af37]/15 px-3 py-1.5 text-xs font-semibold text-[#f3dfb0] hover:bg-[#d4af37]/25 cursor-pointer">
+                                                + Select Photos
+                                            </label>
+                                            <input id="sec_{{ $sid }}_upload_photos" type="file" name="photos[]" x-ref="fileInput" multiple accept=".jpg,.jpeg,.png,.webp,.gif"
+                                                @change="addFiles($event.target.files)"
+                                                class="visually-hidden">
+                                            <span class="text-[11px] text-[#9c9588]" x-text="files.length ? files.length + ' selected' : 'Add gallery images'"></span>
+                                        </div>
+                                        <button type="submit" class="shrink-0 rounded-lg border border-emerald-500/40 bg-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/30 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300">
+                                            Upload Photos
+                                        </button>
+                                    </div>
+                                    <template x-if="files.length > 0">
+                                        <div class="flex flex-wrap gap-2">
+                                            <template x-for="item in files" :key="item.id">
+                                                <span class="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-[#0e0e13] px-2 py-1 text-[11px] text-[#e8e1d3]">
+                                                    <span class="max-w-[140px] truncate" x-text="item.name"></span>
+                                                    <button type="button" @click="removeFile(item.id)" :aria-label="'Remove ' + item.name"
+                                                        class="h-5 w-5 rounded hover:bg-rose-500/30 text-[#cfc8ba] hover:text-rose-200 font-bold flex items-center justify-center cursor-pointer">×</button>
+                                                </span>
+                                            </template>
+                                        </div>
+                                    </template>
+                                    <p class="sr-only" role="status" aria-live="polite" x-text="statusMessage"></p>
                                 </form>
                                 @if ($project->photos->isNotEmpty())
                                     <div class="flex flex-wrap gap-2">

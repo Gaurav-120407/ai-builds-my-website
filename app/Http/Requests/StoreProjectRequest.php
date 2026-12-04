@@ -20,7 +20,9 @@ class StoreProjectRequest extends FormRequest
             'google_business_url' => ['nullable', 'string', 'max:1000'],
             'social_links_text' => ['nullable', 'string', 'max:3000'],
             'notes' => ['nullable', 'string', 'max:5000'],
-            'documents.*' => ['nullable', 'file', 'max:10240', 'mimes:jpg,jpeg,png,webp,gif,pdf,txt,csv,tsv,md,json'],
+            'attachments' => ['nullable', 'array'],
+            'attachments.*' => ['nullable', 'file', 'max:10240', 'mimes:jpg,jpeg,png,webp,gif,pdf,txt,csv,tsv,md,json,docx,xlsx,xml,rtf'],
+            'documents.*' => ['nullable', 'file', 'max:10240', 'mimes:jpg,jpeg,png,webp,gif,pdf,txt,csv,tsv,md,json,docx,xlsx,xml,rtf'],
             'photos.*' => ['nullable', 'file', 'max:10240', 'mimes:jpg,jpeg,png,webp,gif'],
         ];
     }
@@ -32,7 +34,9 @@ class StoreProjectRequest extends FormRequest
             $googleUrl = trim((string) $this->input('google_business_url', ''));
             $socialRaw = trim((string) $this->input('social_links_text', ''));
             $notes = trim((string) $this->input('notes', ''));
-            $hasFiles = ! empty($this->file('documents')) || ! empty($this->file('photos'));
+            $hasFiles = ! empty($this->file('attachments'))
+                || ! empty($this->file('documents'))
+                || ! empty($this->file('photos'));
 
             if ($businessName === '' && $googleUrl === '' && $socialRaw === '' && $notes === '' && ! $hasFiles) {
                 $validator->errors()->add(
