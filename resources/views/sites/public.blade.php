@@ -2,19 +2,19 @@
     $theme = is_array($theme ?? null) ? $theme : [];
     $preset = in_array($theme['preset'] ?? '', ['luxury', 'classic', 'warm', 'bold', 'modern'], true)
         ? $theme['preset']
-        : 'classic';
+        : 'modern';
 
     $layoutStyle = $theme['layout_style'] ?? match ($preset) {
         'bold' => 'bold_studio',
         'warm' => 'menu_atelier',
-        'modern' => 'bento_tech',
-        default => 'editorial_split',
+        'luxury', 'classic' => 'editorial_split',
+        default => 'bento_tech',
     };
     $fontPairing = $theme['font_pairing'] ?? match ($preset) {
         'bold' => 'bold_display',
         'warm' => 'warm_serif',
-        'modern' => 'geometric',
-        default => 'editorial',
+        'luxury', 'classic' => 'editorial',
+        default => 'geometric',
     };
 
     $normalizeHex = static function (?string $value, string $fallback): string {
@@ -48,61 +48,61 @@
     };
 
     $bestTextOn = static function (string $bgHex) use ($contrastRatio): string {
-        return $contrastRatio('#111111', $bgHex) >= $contrastRatio('#faf7f1', $bgHex)
-            ? '#111111'
-            : '#faf7f1';
+        return $contrastRatio('#0f172a', $bgHex) >= $contrastRatio('#ffffff', $bgHex)
+            ? '#0f172a'
+            : '#ffffff';
     };
 
     $presetDefaults = match ($preset) {
         'luxury' => [
-            'primary' => '#09090b',
+            'primary' => '#141418',
             'accent' => '#d4af37',
             'secondary' => '#a18636',
             'surface' => '#09090b',
-            'surface_alt' => '#101014',
-            'card' => '#141418',
-            'text' => '#f5f0e6',
-            'muted' => '#c8c0b0',
+            'surface_alt' => '#111116',
+            'card' => '#16161d',
+            'text' => '#f8fafc',
+            'muted' => '#cbd5e1',
         ],
         'warm' => [
-            'primary' => '#3b1f14',
-            'accent' => '#9a3412',
-            'secondary' => '#7c2d12',
-            'surface' => '#f8f1e7',
-            'surface_alt' => '#efe3d2',
-            'card' => '#f3e8d8',
-            'text' => '#241914',
-            'muted' => '#5c4b43',
+            'primary' => '#431407',
+            'accent' => '#ea580c',
+            'secondary' => '#9a3412',
+            'surface' => '#fffbf5',
+            'surface_alt' => '#fef3c7',
+            'card' => '#ffffff',
+            'text' => '#1c1917',
+            'muted' => '#57534e',
         ],
         'bold' => [
-            'primary' => '#09090b',
-            'accent' => '#ef4444',
-            'secondary' => '#27272a',
-            'surface' => '#09090b',
-            'surface_alt' => '#111318',
-            'card' => '#14161d',
-            'text' => '#fafafa',
-            'muted' => '#d4d4d8',
-        ],
-        'modern' => [
             'primary' => '#0f172a',
-            'accent' => '#0284c7',
+            'accent' => '#ef4444',
+            'secondary' => '#1e293b',
+            'surface' => '#090d16',
+            'surface_alt' => '#111827',
+            'card' => '#161e2e',
+            'text' => '#f8fafc',
+            'muted' => '#cbd5e1',
+        ],
+        'classic' => [
+            'primary' => '#1e293b',
+            'accent' => '#2563eb',
             'secondary' => '#334155',
-            'surface' => '#f8fafc',
-            'surface_alt' => '#f1f5f9',
+            'surface' => '#ffffff',
+            'surface_alt' => '#f8fafc',
             'card' => '#ffffff',
             'text' => '#0f172a',
             'muted' => '#475569',
         ],
-        default => [ // classic
-            'primary' => '#1a1917',
-            'accent' => '#7c2d12',
-            'secondary' => '#44403c',
-            'surface' => '#faf7f1',
-            'surface_alt' => '#f2ede3',
-            'card' => '#f5f1e8',
-            'text' => '#1a1917',
-            'muted' => '#57534e',
+        default => [ // modern
+            'primary' => '#0f172a',
+            'accent' => '#0ea5e9',
+            'secondary' => '#1e293b',
+            'surface' => '#f8fafc',
+            'surface_alt' => '#eff6ff',
+            'card' => '#ffffff',
+            'text' => '#0f172a',
+            'muted' => '#475569',
         ],
     };
 
@@ -118,37 +118,36 @@
     $textColor = $normalizeHex($theme['text_color'] ?? null, $presetDefaults['text']);
     $mutedColor = $normalizeHex($theme['muted_color'] ?? null, $presetDefaults['muted']);
 
-    // Enforce readable body ink on both surface and card backgrounds; body text is never gold or gray-on-gray
-    if ($contrastRatio($textColor, $surfaceColor) < 7.0) {
-        $textColor = $isDark ? '#f5f0e6' : '#18181b';
+    if ($contrastRatio($textColor, $surfaceColor) < 4.5) {
+        $textColor = $isDark ? '#f8fafc' : '#0f172a';
     }
     if ($contrastRatio($mutedColor, $surfaceColor) < 4.5) {
-        $mutedColor = $isDark ? '#d4cec2' : '#44403c';
+        $mutedColor = $isDark ? '#cbd5e1' : '#475569';
     }
 
     $accentBtnText = $bestTextOn($accentColor);
     $primaryBtnText = $bestTextOn($primaryColor);
-    $accentReadable = $contrastRatio($accentColor, $surfaceColor) >= 4.5
+    $accentReadable = $contrastRatio($accentColor, $surfaceColor) >= 4.2
         ? $accentColor
-        : ($isDark ? '#f5f0e6' : '#18181b');
-
-    $selectionBg = $accentColor;
-    $selectionInk = $accentBtnText;
+        : ($isDark ? '#f8fafc' : $primaryColor);
+    $accentCardReadable = $contrastRatio($accentColor, $cardColor) >= 4.2
+        ? $accentColor
+        : ($luminance($cardColor) < 0.35 ? '#f8fafc' : $primaryColor);
 
     $googleFontsHref = match ($fontPairing) {
-        'geometric' => 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap',
-        'warm_serif' => 'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap',
-        'bold_display' => 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&family=Syne:wght@600;700;800&display=swap',
-        'modern' => 'https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap',
-        default => 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap',
+        'geometric' => 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap',
+        'warm_serif' => 'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap',
+        'bold_display' => 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap',
+        'editorial' => 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap',
+        default => 'https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap',
     };
 
     $fontDisplayStack = match ($fontPairing) {
         'geometric' => "'Space Grotesk', system-ui, sans-serif",
         'warm_serif' => "'Fraunces', Georgia, serif",
         'bold_display' => "'Syne', system-ui, sans-serif",
-        'modern' => "'Outfit', system-ui, sans-serif",
-        default => "'Cormorant Garamond', Georgia, serif",
+        'editorial' => "'Cormorant Garamond', Georgia, serif",
+        default => "'Outfit', system-ui, sans-serif",
     };
     $fontBodyStack = match ($fontPairing) {
         'geometric' => "'Inter', system-ui, sans-serif",
@@ -176,7 +175,6 @@
 
     $hasAboutSection = $about && (! empty($about->content['story']) || ! empty($about->content['highlights']));
     $hasServicesSection = $services && ! empty($services->content['items']);
-    // 1 photo lives large in the hero; 2+ photos form an editorial multi-frame gallery below
     $hasGallerySection = $galleryPhotos->count() >= 2;
     $hasContactSection = (bool) $contact;
 
@@ -200,11 +198,10 @@
         return in_array($scheme, ['http', 'https'], true) ? $trimmed : null;
     };
 
-    // Pure geometric + monogram SVG favicon built strictly from the verified business name initials
     $faviconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
-        . '<rect width="64" height="64" fill="' . $surfaceColor . '"/>'
-        . '<rect x="5" y="5" width="54" height="54" fill="none" stroke="' . $accentColor . '" stroke-width="2"/>'
-        . '<text x="32" y="40" text-anchor="middle" font-family="Georgia,serif" font-weight="600" font-size="' . (mb_strlen($initials) > 1 ? '22' : '28') . '" letter-spacing="1" fill="' . $textColor . '">'
+        . '<rect width="64" height="64" rx="16" fill="' . $primaryColor . '"/>'
+        . '<rect x="4" y="4" width="56" height="56" rx="12" fill="none" stroke="' . $accentColor . '" stroke-width="2.5"/>'
+        . '<text x="32" y="40" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="' . (mb_strlen($initials) > 1 ? '22' : '28') . '" fill="' . $primaryBtnText . '">'
         . htmlspecialchars($initials, ENT_QUOTES, 'UTF-8')
         . '</text></svg>';
     $faviconDataUri = 'data:image/svg+xml;utf8,' . rawurlencode($faviconSvg);
@@ -230,8 +227,24 @@
     $ogDescription = $heroContent['subheadline'] ?? trim($project->business_name . ($heroCity ? ' — ' . $heroCity : ''));
     $ogImage = $coverPhoto ? route('assets.show', $coverPhoto) : null;
 
-    $isClassicCentered = $preset === 'classic';
-    $isSharpEdges = in_array($preset, ['classic', 'warm', 'bold', 'modern'], true);
+    $cardRadius = match ($layoutStyle) {
+        'menu_atelier' => 'rounded-3xl',
+        'bold_studio' => 'rounded-xl',
+        default => 'rounded-2xl',
+    };
+    $btnRadius = match ($layoutStyle) {
+        'menu_atelier', 'bento_tech' => 'rounded-full',
+        'bold_studio' => 'rounded-xl',
+        default => 'rounded-xl',
+    };
+    $servicesJsonList = collect($services?->content['items'] ?? [])
+        ->map(fn ($item, $idx) => [
+            'idx' => $idx,
+            'name' => (string) ($item['name'] ?? ''),
+            'price' => (string) ($item['price'] ?? ''),
+            'haystack' => strtolower(trim(((string) ($item['name'] ?? '')) . ' ' . ((string) ($item['price'] ?? '')))),
+        ])
+        ->values();
 @endphp
 <!DOCTYPE html>
 <html lang="en" class="scroll-smooth">
@@ -272,12 +285,11 @@
             --accent-ink: {{ $accentBtnText }};
             --primary-ink: {{ $primaryBtnText }};
             --accent-readable: {{ $accentReadable }};
-            --selection-bg: {{ $selectionBg }};
-            --selection-ink: {{ $selectionInk }};
-            --hairline: color-mix(in oklab, var(--text-ink) 14%, transparent);
-            --hairline-strong: color-mix(in oklab, var(--text-ink) 26%, transparent);
-            --hairline-accent: color-mix(in oklab, var(--brand-accent) 42%, transparent);
-            --tint-surface: color-mix(in oklab, var(--brand-accent) 7%, var(--surface-bg));
+            --accent-card-readable: {{ $accentCardReadable }};
+            --tint-surface: color-mix(in oklab, var(--brand-accent) 10%, var(--surface-bg));
+            --border-ink: color-mix(in oklab, var(--text-ink) 12%, transparent);
+            --border-accent: color-mix(in oklab, var(--brand-accent) 36%, transparent);
+            --nav-bg: color-mix(in oklab, var(--surface-bg) 90%, transparent);
             --font-display: {!! $fontDisplayStack !!};
             --font-body: {!! $fontBodyStack !!};
         }
@@ -290,14 +302,15 @@
         }
 
         ::selection {
-            background-color: var(--selection-bg);
-            color: var(--selection-ink);
+            background-color: var(--brand-accent);
+            color: var(--accent-ink);
         }
 
         a:focus-visible,
-        button:focus-visible {
+        button:focus-visible,
+        input:focus-visible {
             outline: 2px solid var(--brand-accent);
-            outline-offset: 3px;
+            outline-offset: 2px;
         }
 
         .font-display {
@@ -306,39 +319,40 @@
 
         .hero-title {
             font-family: var(--font-display);
-            font-size: clamp(2.85rem, 1.5rem + 4.9vw, 6.75rem);
-            line-height: {{ $preset === 'bold' ? '0.94' : '1.02' }};
-            letter-spacing: {{ $preset === 'bold' ? '-0.03em' : '-0.02em' }};
+            font-size: clamp(2.5rem, 1.4rem + 3.8vw, 4.75rem);
+            line-height: 1.05;
+            letter-spacing: -0.025em;
             text-wrap: balance;
         }
 
         .section-title {
             font-family: var(--font-display);
-            font-size: clamp(2rem, 1.25rem + 2.5vw, 3.6rem);
-            line-height: 1.08;
+            font-size: clamp(1.9rem, 1.2rem + 2.2vw, 3rem);
+            line-height: 1.12;
+            letter-spacing: -0.02em;
             text-wrap: balance;
         }
 
-        .editorial-copy {
-            max-width: 64ch;
-            text-wrap: pretty;
-            overflow-wrap: break-word;
+        .site-nav {
+            background-color: var(--nav-bg);
+            border-bottom: 1px solid var(--border-ink);
         }
 
-        .hairline-b {
-            border-bottom: 1px solid var(--hairline);
+        .surface-alt {
+            background-color: var(--surface-alt);
+            border-color: var(--border-ink);
         }
 
-        .hairline-t {
-            border-top: 1px solid var(--hairline);
+        .surface-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-ink);
+            color: var(--text-ink);
+            transition: border-color 180ms ease, transform 200ms ease, box-shadow 200ms ease;
         }
 
-        .hairline-all {
-            border: 1px solid var(--hairline);
-        }
-
-        .hairline-accent {
-            border-color: var(--hairline-accent);
+        .surface-card:hover {
+            border-color: var(--border-accent);
+            box-shadow: 0 18px 40px -18px color-mix(in oklab, var(--brand-primary) 22%, transparent);
         }
 
         .ink-muted {
@@ -347,6 +361,10 @@
 
         .accent-label {
             color: var(--accent-readable);
+        }
+
+        .accent-card-label {
+            color: var(--accent-card-readable);
         }
 
         .accent-btn {
@@ -360,17 +378,25 @@
             }
         }
 
-        .editorial-alt {
-            background-color: var(--surface-alt);
+        .primary-panel {
+            background: linear-gradient(145deg, var(--brand-primary) 0%, color-mix(in oklab, var(--brand-primary) 82%, var(--brand-accent)) 100%);
+            color: var(--primary-ink);
         }
 
-        .editorial-link {
-            position: relative;
-            transition: color 180ms ease, opacity 180ms ease;
+        .subgrid-card {
+            display: grid;
+            grid-template-rows: auto 1fr auto;
+            gap: 1rem;
         }
 
-        .editorial-link:hover {
-            color: var(--accent-readable);
+        @supports (grid-template-rows: subgrid) {
+            .subgrid-cards {
+                grid-auto-rows: auto;
+            }
+            .subgrid-card {
+                grid-row: span 3;
+                grid-template-rows: subgrid;
+            }
         }
 
         .reveal {
@@ -382,7 +408,7 @@
             .reveal-ready .reveal {
                 opacity: 0;
                 transform: translateY(14px);
-                transition: opacity 650ms cubic-bezier(0.22, 1, 0.36, 1), transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+                transition: opacity 550ms cubic-bezier(0.22, 1, 0.36, 1), transform 550ms cubic-bezier(0.22, 1, 0.36, 1);
             }
             .reveal-ready .reveal.is-visible {
                 opacity: 1;
@@ -403,6 +429,7 @@
         lightboxIndex: null,
         mobileMenu: false,
         copied: false,
+        filterText: '',
         get currentLightbox() {
             return this.lightboxIndex === null ? null : (this.galleryItems[this.lightboxIndex] ?? null);
         },
@@ -456,76 +483,54 @@
     @keydown.arrow-right.window="if (lightboxIndex !== null) { nextLightbox(); }">
 
     @if ($isPreview)
-        <div class="text-xs font-medium py-2 px-4 text-center flex flex-wrap items-center justify-center gap-4 hairline-b"
-            style="background-color: var(--brand-primary); color: var(--primary-ink);">
-            <span>Preview Mode · Status: {{ str_replace('_', ' ', ucfirst($project->status)) }}</span>
-            <a href="{{ route('projects.editor', $project) }}" class="underline font-semibold">← Return to Studio Editor</a>
+        <div class="primary-panel text-xs font-semibold py-2 px-4 text-center flex flex-wrap items-center justify-center gap-4 border-b"
+            style="border-color: var(--border-accent);">
+            <span>Live Preview · Status: {{ str_replace('_', ' ', ucfirst($project->status)) }}</span>
+            <a href="{{ route('projects.editor', $project) }}" class="underline font-bold rounded px-1.5 py-0.5">← Return to Studio Editor</a>
         </div>
     @endif
 
-    {{-- Sticky Editorial Navigation --}}
-    <header class="sticky top-0 z-30 hairline-b" style="background-color: var(--surface-bg); border-color: {{ $preset === 'luxury' ? 'var(--hairline-accent)' : 'var(--hairline)' }};">
-        <div class="max-w-7xl mx-auto px-5 sm:px-8 min-h-18 py-3.5 {{ $isClassicCentered ? 'flex items-center justify-between md:grid md:grid-cols-3' : 'flex items-center justify-between' }} gap-4">
-            @if ($isClassicCentered)
-                <div class="hidden md:flex items-center gap-6 text-[11px] uppercase tracking-[0.22em] font-medium ink-muted">
-                    @if ($hasAboutSection)
-                        <a href="#about" class="editorial-link py-1">About</a>
-                    @endif
-                    @if ($hasServicesSection)
-                        <a href="#services" class="editorial-link py-1">Offerings</a>
-                    @endif
-                    @if ($hasGallerySection)
-                        <a href="#gallery" class="editorial-link py-1">Gallery</a>
-                    @endif
-                </div>
-            @endif
-
-            {{-- Inline SVG Wordmark + Geometric Monogram --}}
-            <a href="#" class="wordmark inline-flex items-center gap-3 min-w-0 {{ $isClassicCentered ? 'md:justify-self-center' : '' }}" aria-label="{{ $project->business_name }}">
+    {{-- Modern Sticky Navigation --}}
+    <header class="sticky top-0 z-30 site-nav">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-18 py-3 flex items-center justify-between gap-4">
+            <a href="#" class="wordmark inline-flex items-center gap-3 min-w-0" aria-label="{{ $project->business_name }}">
                 <svg class="h-9 w-9 shrink-0" viewBox="0 0 48 48" role="img" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-                    <rect x="2" y="2" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.25" opacity="0.35"/>
-                    <rect x="6" y="6" width="36" height="36" fill="none" stroke="{{ $accentColor }}" stroke-width="1"/>
-                    <text x="24" y="30" text-anchor="middle" fill="currentColor"
-                        style="font-family: var(--font-display); font-weight: 600; font-size: {{ mb_strlen($initials) > 1 ? '15px' : '19px' }}; letter-spacing: 0.08em;">{{ $initials }}</text>
+                    <rect x="2" y="2" width="44" height="44" rx="12" fill="{{ $primaryColor }}"/>
+                    <rect x="5" y="5" width="38" height="38" rx="9" fill="none" stroke="{{ $accentColor }}" stroke-width="1.5"/>
+                    <text x="24" y="30" text-anchor="middle" fill="{{ $primaryBtnText }}"
+                        style="font-family: var(--font-display); font-weight: 700; font-size: {{ mb_strlen($initials) > 1 ? '15px' : '19px' }}; letter-spacing: 0.06em;">{{ $initials }}</text>
                 </svg>
-                <span class="truncate font-display text-lg sm:text-xl font-semibold tracking-wide" style="color: var(--text-ink);">
+                <span class="truncate font-display text-lg sm:text-xl font-bold tracking-tight" style="color: var(--text-ink);">
                     {{ $project->business_name }}
                 </span>
             </a>
 
-            @if (! $isClassicCentered)
-                <nav aria-label="Primary navigation" class="hidden md:flex items-center gap-8 text-[11px] uppercase tracking-[0.22em] font-medium ink-muted">
-                    @if ($hasAboutSection)
-                        <a href="#about" class="editorial-link py-1">About</a>
-                    @endif
-                    @if ($hasServicesSection)
-                        <a href="#services" class="editorial-link py-1">Offerings</a>
-                    @endif
-                    @if ($hasGallerySection)
-                        <a href="#gallery" class="editorial-link py-1">Gallery</a>
-                    @endif
-                    @if ($hasContactSection)
-                        <a href="#contact" class="editorial-link py-1">Contact</a>
-                    @endif
-                </nav>
-            @endif
-
-            <div class="flex items-center gap-3 {{ $isClassicCentered ? 'md:justify-self-end' : '' }}">
-                @if ($isClassicCentered && $hasContactSection)
-                    <a href="#contact" class="hidden md:inline-block editorial-link text-[11px] uppercase tracking-[0.22em] font-medium ink-muted mr-2">Contact</a>
+            <nav aria-label="Primary navigation" class="hidden md:flex items-center gap-1 text-xs font-semibold ink-muted">
+                @if ($hasAboutSection)
+                    <a href="#about" class="rounded-lg px-3 py-1.5 transition hover:opacity-80" style="color: inherit;">About</a>
                 @endif
+                @if ($hasServicesSection)
+                    <a href="#services" class="rounded-lg px-3 py-1.5 transition hover:opacity-80" style="color: inherit;">Offerings</a>
+                @endif
+                @if ($hasGallerySection)
+                    <a href="#gallery" class="rounded-lg px-3 py-1.5 transition hover:opacity-80" style="color: inherit;">Gallery</a>
+                @endif
+                @if ($hasContactSection)
+                    <a href="#contact" class="rounded-lg px-3 py-1.5 transition hover:opacity-80" style="color: inherit;">Contact</a>
+                @endif
+            </nav>
 
+            <div class="flex items-center gap-2">
                 @if ($hasContactSection && !empty($ccGlobal['phone']))
                     <a href="tel:{{ preg_replace('/[^+\d]/', '', $ccGlobal['phone']) }}"
-                        class="hidden sm:inline-flex items-center border px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.18em] transition hover:opacity-85 {{ $preset === 'luxury' ? 'hairline-accent' : '' }}"
-                        style="border-color: {{ $preset === 'bold' ? 'var(--brand-accent)' : 'var(--hairline-strong)' }}; color: var(--text-ink);">
-                        {{ $ccGlobal['phone'] }}
+                        class="hidden sm:inline-flex items-center gap-2 accent-btn {{ $btnRadius }} px-5 py-2 text-xs font-bold shadow-sm transition hover:opacity-90">
+                        <span>{{ $ccGlobal['phone'] }}</span>
                     </a>
                 @elseif ($hasContactSection)
                     <a href="#contact"
-                        class="hidden sm:inline-flex items-center border px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.18em] transition hover:opacity-85"
-                        style="border-color: var(--hairline-strong); color: var(--text-ink);">
-                        Inquire
+                        class="hidden sm:inline-flex items-center gap-1.5 accent-btn {{ $btnRadius }} px-5 py-2 text-xs font-bold shadow-sm transition hover:opacity-90">
+                        <span>Get in Touch</span>
+                        <span aria-hidden="true">→</span>
                     </a>
                 @endif
 
@@ -534,9 +539,9 @@
                     aria-label="Toggle Menu"
                     :aria-expanded="mobileMenu.toString()"
                     aria-controls="mobile-menu-drawer"
-                    class="md:hidden border px-3 py-1.5 text-xs font-semibold uppercase tracking-widest cursor-pointer"
-                    style="border-color: var(--hairline-strong); color: var(--text-ink);">
-                    <span x-text="mobileMenu ? 'Close' : 'Menu'"></span>
+                    class="md:hidden rounded-xl border px-3 py-1.5 text-xs font-semibold cursor-pointer"
+                    style="border-color: var(--border-ink); background-color: var(--card-bg); color: var(--text-ink);">
+                    <span x-text="mobileMenu ? '✕' : '☰'"></span>
                 </button>
             </div>
         </div>
@@ -545,451 +550,279 @@
         <div id="mobile-menu-drawer" x-ref="mobileDrawer" x-show="mobileMenu" x-cloak
             role="dialog" aria-modal="true" aria-label="Site navigation"
             @keydown.tab="trapMenuFocus($event)"
-            class="md:hidden hairline-t px-5 py-6 space-y-3 text-xs uppercase tracking-[0.22em] font-medium"
-            style="background-color: var(--surface-bg); color: var(--text-ink);">
-            <div class="flex items-center justify-between pb-3 hairline-b">
-                <span class="text-[10px] font-semibold ink-muted">Contents</span>
+            class="md:hidden border-t px-4 py-4 space-y-2 text-sm font-semibold"
+            style="border-color: var(--border-ink); background-color: var(--surface-bg); color: var(--text-ink);">
+            <div class="flex items-center justify-between pb-2 border-b" style="border-color: var(--border-ink);">
+                <span class="text-xs font-bold uppercase tracking-wider ink-muted">Menu</span>
                 <button type="button" @click="closeMobileMenu(true)" aria-label="Close navigation menu"
-                    class="border px-3 py-1 text-[11px] uppercase tracking-wider cursor-pointer"
-                    style="border-color: var(--hairline-strong);">Close ×</button>
+                    class="rounded-lg border px-2.5 py-1 text-xs font-bold cursor-pointer"
+                    style="border-color: var(--border-ink);">Close ✕</button>
             </div>
             @if ($hasAboutSection)
-                <a href="#about" @click="closeMobileMenu(false)" class="block py-2 hairline-b">About</a>
+                <a href="#about" @click="closeMobileMenu(false)" class="block rounded-xl px-3 py-2">About</a>
             @endif
             @if ($hasServicesSection)
-                <a href="#services" @click="closeMobileMenu(false)" class="block py-2 hairline-b">Offerings</a>
+                <a href="#services" @click="closeMobileMenu(false)" class="block rounded-xl px-3 py-2">Offerings</a>
             @endif
             @if ($hasGallerySection)
-                <a href="#gallery" @click="closeMobileMenu(false)" class="block py-2 hairline-b">Gallery</a>
+                <a href="#gallery" @click="closeMobileMenu(false)" class="block rounded-xl px-3 py-2">Gallery</a>
             @endif
             @if ($hasContactSection)
-                <a href="#contact" @click="closeMobileMenu(false)" class="block py-2">Contact</a>
+                <a href="#contact" @click="closeMobileMenu(false)" class="block rounded-xl px-3 py-2">Contact</a>
             @endif
         </div>
     </header>
 
     <main>
         @foreach ($sections as $section)
-            {{-- HERO --}}
+            {{-- HERO SECTION --}}
             @if ($section->section_key === 'hero')
                 @php
                     $hc = $section->content ?? [];
                     $heroSubheadline = trim((string) ($hc['subheadline'] ?? ''));
                     $heroBadge = trim((string) ($hc['badge'] ?? ''));
                 @endphp
+                <section class="relative overflow-hidden py-14 sm:py-24 border-b"
+                    style="background: radial-gradient(ellipse 60% 50% at 85% 15%, color-mix(in oklab, var(--brand-accent) 14%, transparent), transparent 70%), var(--surface-bg); border-color: var(--border-ink);">
+                    <div class="pointer-events-none absolute inset-0 opacity-[0.05]"
+                        style="background-image: radial-gradient(var(--text-ink) 1px, transparent 1px); background-size: 26px 26px;" aria-hidden="true"></div>
 
-                @if ($preset === 'classic')
-                    {{-- CLASSIC: Ivory brochure spacing, centered editorial header + wide full-bleed photo or monogram plate --}}
-                    <section class="py-16 sm:py-28 px-5 sm:px-8 hairline-b">
-                        <div class="max-w-5xl mx-auto text-center space-y-7">
+                    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+                        <div class="lg:col-span-7 space-y-6">
                             @if ($heroBadge !== '' || $heroCity)
-                                <div class="inline-flex items-center gap-4 text-[11px] uppercase tracking-[0.28em] font-semibold accent-label">
-                                    <span class="h-[1px] w-8" style="background-color: var(--brand-accent)"></span>
+                                <div class="inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold tracking-wide"
+                                    style="background-color: var(--tint-surface); border-color: var(--border-accent); color: var(--accent-readable);">
+                                    <span class="h-2 w-2 rounded-full" style="background-color: var(--brand-accent);"></span>
                                     <span>{{ $heroBadge ?: $heroCity }}</span>
-                                    <span class="h-[1px] w-8" style="background-color: var(--brand-accent)"></span>
                                 </div>
                             @endif
 
-                            <h1 class="hero-title font-normal mx-auto">{{ $hc['headline'] ?: $project->business_name }}</h1>
+                            <h1 class="hero-title font-bold" style="color: var(--text-ink);">
+                                {{ $hc['headline'] ?: $project->business_name }}
+                            </h1>
 
                             @if ($heroSubheadline !== '')
-                                <p class="editorial-copy mx-auto text-base sm:text-xl ink-muted font-normal">
+                                <p class="text-base sm:text-xl ink-muted max-w-2xl leading-relaxed" style="text-wrap: pretty;">
                                     {{ $heroSubheadline }}
                                 </p>
                             @endif
 
-                            <div class="pt-3 flex flex-wrap items-center justify-center gap-4">
+                            <div class="pt-2 flex flex-wrap items-center gap-3.5">
                                 @if (!empty($hc['cta_text']))
                                     <a href="{{ $hc['cta_target'] ?? '#contact' }}"
-                                        class="accent-btn px-7 py-3.5 text-xs font-semibold uppercase tracking-[0.2em] transition hover:opacity-90">
-                                        {{ $hc['cta_text'] }}
+                                        class="inline-flex items-center gap-2 accent-btn {{ $btnRadius }} px-7 py-3.5 text-sm font-bold shadow-md transition hover:-translate-y-0.5 hover:opacity-95">
+                                        <span>{{ $hc['cta_text'] }}</span>
+                                        <span aria-hidden="true">→</span>
                                     </a>
                                 @endif
                                 @if ($hasServicesSection)
-                                    <a href="#services" class="border px-7 py-3.5 text-xs font-semibold uppercase tracking-[0.2em] transition hover:opacity-80"
-                                        style="border-color: var(--hairline-strong);">
-                                        View Index
+                                    <a href="#services"
+                                        class="{{ $btnRadius }} border px-6 py-3.5 text-sm font-semibold transition hover:-translate-y-0.5"
+                                        style="background-color: var(--card-bg); border-color: var(--border-ink); color: var(--text-ink);">
+                                        {{ $layoutStyle === 'menu_atelier' ? 'Explore Menu' : ($layoutStyle === 'catalog_grid' ? 'Browse Catalog' : 'Explore Offerings') }}
                                     </a>
                                 @endif
                             </div>
 
                             @if ($heroCity || $heroHours)
-                                <div class="pt-6 hairline-t max-w-md mx-auto flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[11px] uppercase tracking-[0.2em] ink-muted">
+                                <div class="pt-5 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-medium ink-muted border-t" style="border-color: var(--border-ink);">
                                     @if ($heroCity)
-                                        <span>{{ $heroCity }}</span>
-                                    @endif
-                                    @if ($heroCity && $heroHours)
-                                        <span aria-hidden="true">·</span>
+                                        <span class="inline-flex items-center gap-2">
+                                            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="color: var(--accent-readable);">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-6-5.2-6-10a6 6 0 1112 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/>
+                                            </svg>
+                                            <span>{{ $heroCity }}</span>
+                                        </span>
                                     @endif
                                     @if ($heroHours)
-                                        <span>{{ $heroHours }}</span>
+                                        <span class="inline-flex items-center gap-2">
+                                            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="color: var(--accent-readable);">
+                                                <circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"/>
+                                            </svg>
+                                            <span>{{ $heroHours }}</span>
+                                        </span>
                                     @endif
                                 </div>
                             @endif
                         </div>
 
-                        <div class="max-w-7xl mx-auto mt-14 sm:mt-20">
+                        <div class="lg:col-span-5">
                             @if ($coverPhoto)
-                                <button type="button" @click="openLightbox(0)" class="group block w-full overflow-hidden hairline-all cursor-pointer"
-                                    aria-label="Inspect primary business photograph">
+                                <button type="button" @click="openLightbox(0)"
+                                    aria-label="Inspect featured photograph"
+                                    class="group relative block w-full overflow-hidden rounded-3xl shadow-2xl border cursor-pointer"
+                                    style="border-color: var(--border-ink); background-color: var(--card-bg);">
                                     <img src="{{ route('assets.show', $coverPhoto) }}" alt="{{ $project->business_name }}" fetchpriority="high"
-                                        class="w-full aspect-[16/9] max-h-[680px] object-cover transition-transform duration-700 group-hover:scale-[1.03]">
+                                        class="w-full aspect-[4/3] sm:aspect-[5/4] object-cover transition-transform duration-500 group-hover:scale-[1.03]">
+                                    @if ($heroCity)
+                                        <div class="absolute bottom-3 left-3 rounded-full px-3.5 py-1.5 text-xs font-semibold shadow-md"
+                                            style="background-color: var(--brand-primary); color: var(--primary-ink);">
+                                            {{ $project->business_name }} · {{ $heroCity }}
+                                        </div>
+                                    @endif
                                 </button>
                             @else
-                                @include('sites.partials.empty-hero-plate', ['project' => $project, 'initials' => $initials, 'heroCity' => $heroCity, 'preset' => $preset, 'accentColor' => $accentColor])
+                                @include('sites.partials.empty-hero-plate', [
+                                    'project' => $project,
+                                    'initials' => $initials,
+                                    'heroCity' => $heroCity,
+                                    'accentColor' => $accentColor,
+                                    'services' => $services,
+                                    'about' => $about,
+                                    'ccGlobal' => $ccGlobal,
+                                ])
                             @endif
                         </div>
-                    </section>
+                    </div>
+                </section>
 
-                @elseif ($preset === 'luxury')
-                    {{-- LUXURY: Full-viewport obsidian stage, champagne hairlines, towering Cormorant Garamond, cream body text --}}
-                    <section class="min-h-[82vh] flex items-center py-16 sm:py-24 px-5 sm:px-8 hairline-b" style="border-color: var(--hairline-accent);">
-                        <div class="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
-                            <div class="lg:col-span-7 space-y-7">
-                                @if ($heroBadge !== '' || $heroCity)
-                                    <p class="text-[11px] uppercase tracking-[0.3em] font-semibold" style="color: var(--brand-accent);">
-                                        {{ $heroBadge ?: $heroCity }}
-                                    </p>
-                                @endif
-
-                                <h1 class="hero-title font-semibold">{{ $hc['headline'] ?: $project->business_name }}</h1>
-
-                                @if ($heroSubheadline !== '')
-                                    <p class="editorial-copy text-base sm:text-lg" style="color: var(--text-ink);">
-                                        {{ $heroSubheadline }}
-                                    </p>
-                                @endif
-
-                                <div class="pt-4 flex flex-wrap items-center gap-5">
-                                    @if (!empty($hc['cta_text']))
-                                        <a href="{{ $hc['cta_target'] ?? '#contact' }}"
-                                            class="border px-8 py-3.5 text-xs font-semibold uppercase tracking-[0.22em] transition hover:opacity-85"
-                                            style="border-color: var(--brand-accent); background-color: var(--brand-accent); color: var(--accent-ink);">
-                                            {{ $hc['cta_text'] }}
-                                        </a>
-                                    @endif
-                                    @if ($hasServicesSection)
-                                        <a href="#services" class="editorial-link text-xs uppercase tracking-[0.22em] font-medium py-2 hairline-b"
-                                            style="border-color: var(--hairline-accent);">
-                                            Curated Index →
-                                        </a>
-                                    @endif
-                                </div>
-
-                                @if ($heroCity || $heroHours)
-                                    <div class="pt-6 hairline-t flex flex-wrap gap-x-8 gap-y-2 text-[11px] uppercase tracking-[0.22em] ink-muted" style="border-color: var(--hairline-accent);">
-                                        @if ($heroCity)<span>{{ $heroCity }}</span>@endif
-                                        @if ($heroHours)<span>{{ $heroHours }}</span>@endif
-                                    </div>
-                                @endif
-                            </div>
-
-                            <div class="lg:col-span-5">
-                                @if ($coverPhoto)
-                                    <button type="button" @click="openLightbox(0)"
-                                        class="group relative block w-full p-2.5 border cursor-pointer"
-                                        style="border-color: var(--hairline-accent);"
-                                        aria-label="Inspect featured photograph">
-                                        <div class="overflow-hidden">
-                                            <img src="{{ route('assets.show', $coverPhoto) }}" alt="{{ $project->business_name }}" fetchpriority="high"
-                                                class="w-full aspect-[4/5] object-cover transition-transform duration-700 group-hover:scale-[1.03]">
-                                        </div>
-                                    </button>
-                                @else
-                                    @include('sites.partials.empty-hero-plate', ['project' => $project, 'initials' => $initials, 'heroCity' => $heroCity, 'preset' => $preset, 'accentColor' => $accentColor])
-                                @endif
-                            </div>
-                        </div>
-                    </section>
-
-                @elseif ($preset === 'bold')
-                    {{-- BOLD: Enormous display type, hard edges, single saturated accent, architectural rules --}}
-                    <section class="py-16 sm:py-24 px-5 sm:px-8 border-b-2" style="border-color: var(--hairline-strong);">
-                        <div class="max-w-7xl mx-auto space-y-12">
-                            <div class="flex flex-wrap items-center justify-between gap-4 pb-5 hairline-b">
-                                <span class="text-[11px] font-bold uppercase tracking-[0.28em]" style="color: var(--brand-accent);">
-                                    {{ $heroBadge ?: ($heroCity ?: $project->business_name) }}
-                                </span>
-                                @if ($heroCity || $heroHours)
-                                    <span class="text-[11px] uppercase tracking-[0.2em] ink-muted">
-                                        {{ trim(($heroCity ?: '') . ($heroCity && $heroHours ? ' / ' : '') . ($heroHours ?: '')) }}
-                                    </span>
-                                @endif
-                            </div>
-
-                            <h1 class="hero-title font-extrabold uppercase">{{ $hc['headline'] ?: $project->business_name }}</h1>
-
-                            <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 pt-4 items-end">
-                                <div class="lg:col-span-5 space-y-6">
-                                    @if ($heroSubheadline !== '')
-                                        <p class="editorial-copy text-base sm:text-lg ink-muted">{{ $heroSubheadline }}</p>
-                                    @endif
-                                    <div class="flex flex-wrap gap-3">
-                                        @if (!empty($hc['cta_text']))
-                                            <a href="{{ $hc['cta_target'] ?? '#contact' }}"
-                                                class="accent-btn px-7 py-4 text-xs font-bold uppercase tracking-[0.2em] transition hover:opacity-90">
-                                                {{ $hc['cta_text'] }}
-                                            </a>
-                                        @endif
-                                        @if ($hasServicesSection)
-                                            <a href="#services" class="border-2 px-6 py-4 text-xs font-bold uppercase tracking-[0.2em] transition hover:opacity-80"
-                                                style="border-color: var(--text-ink);">Index ↓</a>
-                                        @endif
-                                    </div>
-                                </div>
-
-                                <div class="lg:col-span-7">
-                                    @if ($coverPhoto)
-                                        <button type="button" @click="openLightbox(0)" class="group block w-full overflow-hidden border-2 cursor-pointer"
-                                            style="border-color: var(--text-ink);" aria-label="Inspect featured photograph">
-                                            <img src="{{ route('assets.show', $coverPhoto) }}" alt="{{ $project->business_name }}" fetchpriority="high"
-                                                class="w-full aspect-[16/10] object-cover transition-transform duration-700 group-hover:scale-[1.03]">
-                                        </button>
-                                    @else
-                                        @include('sites.partials.empty-hero-plate', ['project' => $project, 'initials' => $initials, 'heroCity' => $heroCity, 'preset' => $preset, 'accentColor' => $accentColor])
-                                    @endif
-                                </div>
-                            </div>
-                        </div>
-                    </section>
-
-                @elseif ($preset === 'modern')
-                    {{-- MODERN: Tight Swiss architectural grid, lots of air, precise hairline alignment --}}
-                    <section class="py-16 sm:py-28 px-5 sm:px-8 hairline-b">
-                        <div class="max-w-7xl mx-auto">
-                            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-0">
-                                <div class="lg:col-span-8 lg:pr-12 space-y-8">
-                                    @if ($heroBadge !== '' || $heroCity)
-                                        <p class="text-[11px] font-semibold uppercase tracking-[0.24em] accent-label">
-                                            {{ $heroBadge ?: $heroCity }}
-                                        </p>
-                                    @endif
-
-                                    <h1 class="hero-title font-bold">{{ $hc['headline'] ?: $project->business_name }}</h1>
-
-                                    @if ($heroSubheadline !== '')
-                                        <p class="editorial-copy text-base sm:text-xl ink-muted">{{ $heroSubheadline }}</p>
-                                    @endif
-
-                                    <div class="pt-2 flex flex-wrap items-center gap-4">
-                                        @if (!empty($hc['cta_text']))
-                                            <a href="{{ $hc['cta_target'] ?? '#contact' }}"
-                                                class="accent-btn px-7 py-3.5 text-xs font-semibold uppercase tracking-[0.18em] transition hover:opacity-90">
-                                                {{ $hc['cta_text'] }}
-                                            </a>
-                                        @endif
-                                        @if ($hasServicesSection)
-                                            <a href="#services" class="hairline-all px-6 py-3.5 text-xs font-semibold uppercase tracking-[0.18em] editorial-link">
-                                                View Offerings →
-                                            </a>
-                                        @endif
-                                    </div>
-                                </div>
-
-                                <div class="lg:col-span-4 lg:border-l lg:pl-10 flex flex-col justify-between gap-8" style="border-color: var(--hairline);">
-                                    @if ($coverPhoto)
-                                        <button type="button" @click="openLightbox(0)" class="group block w-full overflow-hidden hairline-all cursor-pointer"
-                                            aria-label="Inspect primary business photograph">
-                                            <img src="{{ route('assets.show', $coverPhoto) }}" alt="{{ $project->business_name }}" fetchpriority="high"
-                                                class="w-full aspect-[4/3] object-cover transition-transform duration-700 group-hover:scale-[1.03]">
-                                        </button>
-                                    @else
-                                        @include('sites.partials.empty-hero-plate', ['project' => $project, 'initials' => $initials, 'heroCity' => $heroCity, 'preset' => $preset, 'accentColor' => $accentColor])
-                                    @endif
-
-                                    @if ($heroCity || $heroHours)
-                                        <dl class="space-y-3 hairline-t pt-5 text-xs">
-                                            @if ($heroCity)
-                                                <div class="flex justify-between gap-4">
-                                                    <dt class="uppercase tracking-[0.18em] ink-muted">Location</dt>
-                                                    <dd class="font-medium text-right">{{ $heroCity }}</dd>
-                                                </div>
-                                            @endif
-                                            @if ($heroHours)
-                                                <div class="flex justify-between gap-4">
-                                                    <dt class="uppercase tracking-[0.18em] ink-muted">Schedule</dt>
-                                                    <dd class="font-medium text-right">{{ $heroHours }}</dd>
-                                                </div>
-                                            @endif
-                                        </dl>
-                                    @endif
-                                </div>
-                            </div>
-                        </div>
-                    </section>
-
-                @else
-                    {{-- WARM: Clay & cream editorial asymmetry, subtle paper tone, zero pastel startup bubbles --}}
-                    <section class="py-16 sm:py-28 px-5 sm:px-8 hairline-b">
-                        <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-                            <div class="lg:col-span-7 space-y-7">
-                                @if ($heroBadge !== '' || $heroCity)
-                                    <p class="text-[11px] font-semibold uppercase tracking-[0.26em] accent-label">
-                                        {{ $heroBadge ?: $heroCity }}
-                                    </p>
-                                @endif
-
-                                <h1 class="hero-title font-semibold">{{ $hc['headline'] ?: $project->business_name }}</h1>
-
-                                @if ($heroSubheadline !== '')
-                                    <p class="editorial-copy text-base sm:text-lg ink-muted">{{ $heroSubheadline }}</p>
-                                @endif
-
-                                <div class="pt-3 flex flex-wrap items-center gap-4">
-                                    @if (!empty($hc['cta_text']))
-                                        <a href="{{ $hc['cta_target'] ?? '#contact' }}"
-                                            class="accent-btn px-7 py-3.5 text-xs font-semibold uppercase tracking-[0.2em] transition hover:opacity-90">
-                                            {{ $hc['cta_text'] }}
-                                        </a>
-                                    @endif
-                                    @if ($hasServicesSection)
-                                        <a href="#services" class="hairline-b pb-1 text-xs font-semibold uppercase tracking-[0.2em] editorial-link">
-                                            See Offerings →
-                                        </a>
-                                    @endif
-                                </div>
-
-                                @if ($heroCity || $heroHours)
-                                    <div class="pt-6 hairline-t flex flex-wrap gap-x-8 gap-y-2 text-xs ink-muted">
-                                        @if ($heroCity)<span>{{ $heroCity }}</span>@endif
-                                        @if ($heroHours)<span>{{ $heroHours }}</span>@endif
-                                    </div>
-                                @endif
-                            </div>
-
-                            <div class="lg:col-span-5">
-                                @if ($coverPhoto)
-                                    <button type="button" @click="openLightbox(0)" class="group block w-full overflow-hidden hairline-all p-2 cursor-pointer"
-                                        style="background-color: var(--surface-alt);" aria-label="Inspect featured photograph">
-                                        <div class="overflow-hidden">
-                                            <img src="{{ route('assets.show', $coverPhoto) }}" alt="{{ $project->business_name }}" fetchpriority="high"
-                                                class="w-full aspect-[4/5] object-cover transition-transform duration-700 group-hover:scale-[1.03]">
-                                        </div>
-                                    </button>
-                                @else
-                                    @include('sites.partials.empty-hero-plate', ['project' => $project, 'initials' => $initials, 'heroCity' => $heroCity, 'preset' => $preset, 'accentColor' => $accentColor])
-                                @endif
-                            </div>
-                        </div>
-                    </section>
-                @endif
-
-            {{-- ABOUT --}}
+            {{-- ABOUT & HIGHLIGHTS --}}
             @elseif ($section->section_key === 'about' && $hasAboutSection)
                 @php $ac = $section->content ?? []; @endphp
-                <section id="about" class="reveal py-20 sm:py-28 px-5 sm:px-8 hairline-b">
-                    <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-                        <div class="lg:col-span-4 space-y-4">
-                            <p class="text-[11px] font-semibold uppercase tracking-[0.26em] accent-label">Overview</p>
-                            <h2 class="section-title font-semibold">{{ $ac['heading'] ?: $project->business_name }}</h2>
-                            <div class="w-12 h-[1px]" style="background-color: var(--brand-accent)"></div>
-                        </div>
-
-                        <div class="lg:col-span-8 {{ $isClassicCentered || $preset === 'modern' ? 'lg:border-l lg:pl-12' : '' }} space-y-8" style="border-color: var(--hairline);">
+                <section id="about" class="reveal py-16 sm:py-24 border-b" style="border-color: var(--border-ink);">
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+                        <div class="{{ !empty($ac['highlights']) ? 'lg:col-span-5' : 'lg:col-span-12 max-w-3xl' }} space-y-4">
+                            <span class="inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-wider"
+                                style="background-color: var(--tint-surface); border-color: var(--border-accent); color: var(--accent-readable);">
+                                Overview
+                            </span>
+                            <h2 class="section-title font-bold">{{ $ac['heading'] ?: 'About ' . $project->business_name }}</h2>
                             @if (!empty($ac['story']))
-                                <p class="editorial-copy text-lg sm:text-xl leading-relaxed" style="color: var(--text-ink);">
+                                <p class="text-base sm:text-lg ink-muted leading-relaxed" style="text-wrap: pretty; overflow-wrap: break-word;">
                                     {{ $ac['story'] }}
                                 </p>
                             @endif
-
-                            @if (!empty($ac['highlights']))
-                                <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-5 pt-4 hairline-t">
-                                    @foreach ($ac['highlights'] as $idx => $highlight)
-                                        <div class="flex items-baseline gap-4 pb-4 hairline-b">
-                                            <dt class="font-display text-sm font-semibold accent-label shrink-0">{{ str_pad((string) ($idx + 1), 2, '0', STR_PAD_LEFT) }}</dt>
-                                            <dd class="text-sm leading-relaxed ink-muted">{{ $highlight }}</dd>
-                                        </div>
-                                    @endforeach
-                                </dl>
-                            @endif
                         </div>
+
+                        @if (!empty($ac['highlights']))
+                            <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                @foreach ($ac['highlights'] as $idx => $highlight)
+                                    <div class="surface-card {{ $cardRadius }} p-5 flex items-start gap-3.5 shadow-sm {{ $layoutStyle === 'bold_studio' ? 'border-l-4' : '' }}"
+                                        @if ($layoutStyle === 'bold_studio') style="border-left-color: var(--brand-accent);" @endif>
+                                        <span class="h-8 w-8 shrink-0 rounded-xl accent-btn text-xs font-bold flex items-center justify-center tabular-nums">
+                                            {{ str_pad((string) ($idx + 1), 2, '0', STR_PAD_LEFT) }}
+                                        </span>
+                                        <p class="text-sm font-medium leading-relaxed">{{ $highlight }}</p>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @endif
                     </div>
                 </section>
 
-            {{-- SERVICES: Typographic Index (strictly verified names & verified prices, zero invented descriptions) --}}
+            {{-- OFFERINGS / CATALOG / MENU (Verified Names + Verified Prices, Optional Live Filter) --}}
             @elseif ($section->section_key === 'services' && $hasServicesSection)
-                @php $sc = $section->content ?? []; @endphp
-                <section id="services" class="reveal py-20 sm:py-28 px-5 sm:px-8 editorial-alt hairline-b">
-                    <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-                        <div class="lg:col-span-4 space-y-3">
-                            <p class="text-[11px] font-semibold uppercase tracking-[0.26em] accent-label">Index</p>
-                            <h2 class="section-title font-semibold">{{ $sc['heading'] ?: 'Offerings' }}</h2>
-                            @if (!empty($sc['subtitle']))
-                                <p class="editorial-copy text-sm ink-muted">{{ $sc['subtitle'] }}</p>
+                @php
+                    $sc = $section->content ?? [];
+                    $itemCount = count($sc['items'] ?? []);
+                    $gridColsClass = match ($layoutStyle) {
+                        'menu_atelier', 'bold_studio', 'editorial_split' => 'grid-cols-1 md:grid-cols-2 gap-5',
+                        default => 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 subgrid-cards',
+                    };
+                @endphp
+                <section id="services" class="reveal py-16 sm:py-24 surface-alt border-b">
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+                        <div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
+                            <div class="space-y-3">
+                                <span class="inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-wider"
+                                    style="background-color: var(--card-bg); border-color: var(--border-accent); color: var(--accent-readable);">
+                                    {{ $layoutStyle === 'menu_atelier' ? 'Menu & Rates' : ($layoutStyle === 'catalog_grid' ? 'Catalog & Pricing' : 'Services & Pricing') }}
+                                </span>
+                                <h2 class="section-title font-bold">{{ $sc['heading'] ?: 'Offerings' }}</h2>
+                                @if (!empty($sc['subtitle']))
+                                    <p class="text-sm sm:text-base ink-muted max-w-xl">{{ $sc['subtitle'] }}</p>
+                                @endif
+                            </div>
+
+                            @if ($itemCount >= 4)
+                                <search class="w-full md:w-72">
+                                    <label for="services-filter" class="sr-only">Filter offerings</label>
+                                    <div class="relative">
+                                        <input id="services-filter" type="search" x-model.trim="filterText"
+                                            placeholder="Filter items..."
+                                            class="w-full rounded-xl border px-4 py-2.5 text-sm shadow-sm"
+                                            style="background-color: var(--card-bg); border-color: var(--border-ink); color: var(--text-ink);">
+                                    </div>
+                                </search>
                             @endif
                         </div>
 
-                        <div class="lg:col-span-8">
-                            <ul class="divide-y hairline-t hairline-b" style="border-color: var(--hairline);">
-                                @foreach ($sc['items'] as $idx => $item)
-                                    <li class="py-5 sm:py-6 flex items-baseline justify-between gap-6">
-                                        <div class="flex items-baseline gap-5 min-w-0">
-                                            <span class="text-[11px] font-semibold tracking-[0.18em] ink-muted tabular-nums shrink-0">
-                                                {{ str_pad((string) ($idx + 1), 2, '0', STR_PAD_LEFT) }}
+                        <div class="grid {{ $gridColsClass }}">
+                            @foreach ($servicesJsonList as $item)
+                                <div x-show="filterText === '' || @js($item['haystack']).includes(filterText.toLowerCase())"
+                                    class="group surface-card {{ $cardRadius }} p-6 shadow-sm hover:-translate-y-0.5 {{ in_array($layoutStyle, ['bento_tech', 'catalog_grid'], true) ? 'subgrid-card' : 'flex flex-col justify-between gap-4' }} {{ $layoutStyle === 'bold_studio' ? 'border-l-4' : '' }}"
+                                    @if ($layoutStyle === 'bold_studio') style="border-left-color: var(--brand-accent);" @endif>
+                                    <div class="flex items-start justify-between gap-3">
+                                        <div class="space-y-1.5 min-w-0">
+                                            <span class="inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-bold tabular-nums"
+                                                style="background-color: var(--tint-surface); color: var(--accent-card-readable);">
+                                                {{ str_pad((string) ($item['idx'] + 1), 2, '0', STR_PAD_LEFT) }}
                                             </span>
-                                            <span class="font-display text-xl sm:text-2xl font-medium" style="color: var(--text-ink);">
-                                                {{ $item['name'] ?? '' }}
-                                            </span>
+                                            <h3 class="font-display text-xl font-bold leading-snug">{{ $item['name'] }}</h3>
                                         </div>
-                                        @if (!empty($item['price']))
-                                            <span class="shrink-0 text-sm sm:text-base font-semibold tabular-nums" style="color: var(--text-ink);">
+
+                                        @if ($item['price'] !== '')
+                                            <span class="shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold accent-btn shadow-sm tabular-nums">
                                                 {{ $item['price'] }}
                                             </span>
                                         @endif
-                                    </li>
-                                @endforeach
-                            </ul>
-                        </div>
-                    </div>
-                </section>
+                                    </div>
 
-            {{-- GALLERY: Shown only when 2+ uploaded photos exist, in mixed editorial proportions --}}
-            @elseif ($section->section_key === 'gallery' && $hasGallerySection)
-                @php $gc = $section->content ?? []; @endphp
-                <section id="gallery" class="reveal py-20 sm:py-28 px-5 sm:px-8 hairline-b">
-                    <div class="max-w-7xl mx-auto space-y-12">
-                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
-                            <div class="lg:col-span-8 space-y-2">
-                                <p class="text-[11px] font-semibold uppercase tracking-[0.26em] accent-label">Selected Work</p>
-                                <h2 class="section-title font-semibold">{{ $gc['heading'] ?: 'Gallery' }}</h2>
-                            </div>
-                            @if (!empty($gc['subtitle']))
-                                <p class="lg:col-span-4 text-sm ink-muted editorial-copy">{{ $gc['subtitle'] }}</p>
-                            @endif
-                        </div>
+                                    @if (in_array($layoutStyle, ['bento_tech', 'catalog_grid'], true))
+                                        <div></div>
+                                    @endif
 
-                        <div class="grid grid-cols-1 md:grid-cols-12 gap-5 sm:gap-6">
-                            @foreach ($galleryPhotos as $idx => $photo)
-                                @php
-                                    $photoUrl = route('assets.show', $photo);
-                                    $pattern = $idx % 4;
-                                    $spanClass = match ($pattern) {
-                                        0 => 'md:col-span-7',
-                                        1 => 'md:col-span-5',
-                                        2 => 'md:col-span-5',
-                                        default => 'md:col-span-7',
-                                    };
-                                    $ratioClass = match ($pattern) {
-                                        0 => 'aspect-[16/10]',
-                                        1 => 'aspect-[4/5]',
-                                        2 => 'aspect-[4/3]',
-                                        default => 'aspect-[16/10]',
-                                    };
-                                @endphp
-                                <figure class="{{ $spanClass }}">
-                                    <button type="button" @click="openLightbox({{ $idx }})"
-                                        aria-label="View photo {{ $idx + 1 }} of {{ $galleryPhotos->count() }}"
-                                        class="group block w-full overflow-hidden hairline-all cursor-pointer">
-                                        <img src="{{ $photoUrl }}" alt="{{ $photo->caption ?: $project->business_name }}" loading="lazy"
-                                            class="w-full {{ $ratioClass }} object-cover transition-transform duration-700 group-hover:scale-[1.03]">
-                                    </button>
-                                </figure>
+                                    <div class="pt-3 border-t flex items-center justify-between text-xs font-semibold ink-muted" style="border-color: var(--border-ink);">
+                                        <span>Verified Offering</span>
+                                        <a href="#contact" class="accent-card-label group-hover:translate-x-0.5 transition-transform">Inquire →</a>
+                                    </div>
+                                </div>
                             @endforeach
                         </div>
                     </div>
                 </section>
 
-            {{-- CONTACT: Quiet hairline panel of verified facts only --}}
+            {{-- BENTO VISUAL GALLERY (When 2+ uploaded photos exist) --}}
+            @elseif ($section->section_key === 'gallery' && $hasGallerySection)
+                @php $gc = $section->content ?? []; @endphp
+                <section id="gallery" class="reveal py-16 sm:py-24 border-b" style="border-color: var(--border-ink);">
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+                        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                            <div class="space-y-2">
+                                <span class="inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-wider"
+                                    style="background-color: var(--tint-surface); border-color: var(--border-accent); color: var(--accent-readable);">
+                                    Visual Showcase
+                                </span>
+                                <h2 class="section-title font-bold">{{ $gc['heading'] ?: 'Gallery' }}</h2>
+                            </div>
+                            @if (!empty($gc['subtitle']))
+                                <p class="text-sm ink-muted max-w-md">{{ $gc['subtitle'] }}</p>
+                            @endif
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+                            @foreach ($galleryPhotos as $idx => $photo)
+                                @php
+                                    $photoUrl = route('assets.show', $photo);
+                                    $span = ($idx % 4 === 0 || $idx % 4 === 3) ? 'md:col-span-7' : 'md:col-span-5';
+                                    $ratio = ($idx % 4 === 0 || $idx % 4 === 3) ? 'aspect-[16/10]' : 'aspect-[4/3]';
+                                @endphp
+                                <button type="button" @click="openLightbox({{ $idx }})"
+                                    aria-label="View photo {{ $idx + 1 }} of {{ $galleryPhotos->count() }}"
+                                    class="{{ $span }} group relative overflow-hidden {{ $cardRadius }} surface-card shadow-md cursor-pointer">
+                                    <img src="{{ $photoUrl }}" alt="{{ $photo->caption ?: $project->business_name }}" loading="lazy"
+                                        class="w-full {{ $ratio }} object-cover transition-transform duration-500 group-hover:scale-[1.03]">
+                                    <span class="absolute bottom-3 right-3 rounded-full px-3 py-1 text-[11px] font-semibold opacity-0 group-hover:opacity-100 transition shadow"
+                                        style="background-color: var(--brand-primary); color: var(--primary-ink);">
+                                        Expand ↗
+                                    </span>
+                                </button>
+                            @endforeach
+                        </div>
+                    </div>
+                </section>
+
+            {{-- CONTACT SPLIT HUB --}}
             @elseif ($section->section_key === 'contact')
                 @php
                     $cc = $section->content ?? [];
@@ -997,86 +830,109 @@
                     $mapsHref = $safeUrl($cc['google_business_url'] ?? null);
                     $hasLocation = !empty($cc['address']) || !empty($cc['city']);
                 @endphp
-                <section id="contact" class="reveal py-20 sm:py-28 px-5 sm:px-8 hairline-b">
-                    <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-                        <div class="lg:col-span-4 space-y-3">
-                            <p class="text-[11px] font-semibold uppercase tracking-[0.26em] accent-label">Visit</p>
-                            <h2 class="section-title font-semibold">{{ $cc['heading'] ?: 'Contact' }}</h2>
-                        </div>
+                <section id="contact" class="reveal py-16 sm:py-24">
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div class="rounded-3xl overflow-hidden shadow-2xl border grid grid-cols-1 lg:grid-cols-12 surface-card">
+                            <div class="lg:col-span-7 p-8 sm:p-12 space-y-8">
+                                <div class="space-y-3">
+                                    <span class="inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-wider"
+                                        style="background-color: var(--tint-surface); border-color: var(--border-accent); color: var(--accent-card-readable);">
+                                        Connect &amp; Visit
+                                    </span>
+                                    <h2 class="section-title font-bold">{{ $cc['heading'] ?: 'Visit or Contact Us' }}</h2>
+                                </div>
 
-                        <div class="lg:col-span-8 hairline-all p-7 sm:p-10 space-y-8" style="background-color: var(--surface-alt);">
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-8 text-sm">
-                                @if (!empty($cc['phone']))
-                                    <div class="space-y-2">
-                                        <p class="text-[10px] font-semibold uppercase tracking-[0.22em] ink-muted">Phone</p>
-                                        <div class="flex items-center gap-3 flex-wrap">
-                                            <a href="tel:{{ preg_replace('/[^+\d]/', '', $cc['phone']) }}" class="text-base font-medium underline underline-offset-4">
-                                                {{ $cc['phone'] }}
-                                            </a>
-                                            <button type="button" @click="navigator.clipboard?.writeText(@js($cc['phone'])); copied = true; setTimeout(() => copied = false, 1800)"
-                                                class="hairline-all px-2.5 py-0.5 text-[11px] uppercase tracking-wider ink-muted cursor-pointer">
-                                                <span x-text="copied ? 'Copied' : 'Copy'"></span>
-                                            </button>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                                    @if (!empty($cc['phone']))
+                                        <div class="rounded-2xl border p-4 space-y-1.5" style="background-color: var(--surface-bg); border-color: var(--border-ink);">
+                                            <p class="text-[11px] font-bold uppercase tracking-wider ink-muted">Phone</p>
+                                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                                                <a href="tel:{{ preg_replace('/[^+\d]/', '', $cc['phone']) }}" class="text-base font-bold hover:underline">
+                                                    {{ $cc['phone'] }}
+                                                </a>
+                                                <button type="button" @click="navigator.clipboard?.writeText(@js($cc['phone'])); copied = true; setTimeout(() => copied = false, 1800)"
+                                                    class="rounded-lg border px-2.5 py-1 text-[11px] font-semibold ink-muted cursor-pointer"
+                                                    style="border-color: var(--border-ink);">
+                                                    <span x-text="copied ? 'Copied ✓' : 'Copy'"></span>
+                                                </button>
+                                            </div>
                                         </div>
-                                    </div>
-                                @endif
+                                    @endif
 
-                                @if (!empty($cc['email']))
-                                    <div class="space-y-2">
-                                        <p class="text-[10px] font-semibold uppercase tracking-[0.22em] ink-muted">Email</p>
-                                        <a href="mailto:{{ $cc['email'] }}" class="inline-block text-base font-medium underline underline-offset-4 break-all">
-                                            {{ $cc['email'] }}
-                                        </a>
-                                    </div>
-                                @endif
+                                    @if (!empty($cc['email']))
+                                        <div class="rounded-2xl border p-4 space-y-1.5" style="background-color: var(--surface-bg); border-color: var(--border-ink);">
+                                            <p class="text-[11px] font-bold uppercase tracking-wider ink-muted">Email</p>
+                                            <a href="mailto:{{ $cc['email'] }}" class="inline-block text-base font-bold hover:underline break-all">
+                                                {{ $cc['email'] }}
+                                            </a>
+                                        </div>
+                                    @endif
 
-                                @if ($hasLocation)
-                                    <div class="space-y-2">
-                                        <p class="text-[10px] font-semibold uppercase tracking-[0.22em] ink-muted">Address</p>
-                                        <p class="text-base leading-relaxed">{{ trim(($cc['address'] ?? '') . (!empty($cc['address']) && !empty($cc['city']) ? ', ' : '') . ($cc['city'] ?? '')) }}</p>
-                                    </div>
-                                @endif
+                                    @if ($hasLocation)
+                                        <div class="rounded-2xl border p-4 space-y-1.5" style="background-color: var(--surface-bg); border-color: var(--border-ink);">
+                                            <p class="text-[11px] font-bold uppercase tracking-wider ink-muted">Location</p>
+                                            <p class="text-sm font-semibold leading-relaxed">{{ trim(($cc['address'] ?? '') . (!empty($cc['address']) && !empty($cc['city']) ? ', ' : '') . ($cc['city'] ?? '')) }}</p>
+                                        </div>
+                                    @endif
 
-                                @if (!empty($cc['hours']))
-                                    <div class="space-y-2">
-                                        <p class="text-[10px] font-semibold uppercase tracking-[0.22em] ink-muted">Hours</p>
-                                        <p class="text-base leading-relaxed">{{ $cc['hours'] }}</p>
-                                    </div>
-                                @endif
+                                    @if (!empty($cc['hours']))
+                                        <div class="rounded-2xl border p-4 space-y-1.5" style="background-color: var(--surface-bg); border-color: var(--border-ink);">
+                                            <p class="text-[11px] font-bold uppercase tracking-wider ink-muted">Hours</p>
+                                            <p class="text-sm font-semibold leading-relaxed">{{ $cc['hours'] }}</p>
+                                        </div>
+                                    @endif
+                                </div>
                             </div>
 
-                            @if (!empty($cc['phone']) || !empty($cc['email']) || $mapsHref || $websiteHref || !empty($cc['social_links']))
-                                <div class="pt-6 hairline-t flex flex-wrap gap-3">
+                            <div class="lg:col-span-5 primary-panel p-8 sm:p-12 flex flex-col justify-between gap-6">
+                                <div class="space-y-2">
+                                    <p class="text-xs font-bold uppercase tracking-widest opacity-80">Direct Actions</p>
+                                    <p class="font-display text-2xl font-bold">{{ $project->business_name }}</p>
+                                    @if ($heroCity)
+                                        <p class="text-sm opacity-80">{{ $heroCity }}</p>
+                                    @endif
+                                </div>
+
+                                <div class="space-y-3">
                                     @if (!empty($cc['phone']))
                                         <a href="tel:{{ preg_replace('/[^+\d]/', '', $cc['phone']) }}"
-                                            class="accent-btn px-6 py-3 text-xs font-semibold uppercase tracking-[0.18em] transition hover:opacity-90">
-                                            Call {{ $cc['phone'] }}
+                                            class="w-full inline-flex items-center justify-center gap-2 {{ $btnRadius }} px-5 py-3.5 text-sm font-bold shadow-md transition hover:opacity-95 accent-btn">
+                                            <span>Call {{ $cc['phone'] }}</span>
                                         </a>
                                     @endif
+
                                     @if (!empty($cc['email']))
-                                        <a href="mailto:{{ $cc['email'] }}" class="hairline-all px-5 py-3 text-xs font-semibold uppercase tracking-[0.18em] editorial-link">
-                                            Email
+                                        <a href="mailto:{{ $cc['email'] }}"
+                                            class="w-full inline-flex items-center justify-center {{ $btnRadius }} border border-white/25 bg-white/10 px-5 py-3 text-xs font-bold hover:bg-white/15 transition">
+                                            Send an Email
                                         </a>
                                     @endif
+
                                     @if ($mapsHref)
-                                        <a href="{{ $mapsHref }}" target="_blank" rel="noopener noreferrer" class="hairline-all px-5 py-3 text-xs font-semibold uppercase tracking-[0.18em] editorial-link">
-                                            Directions ↗
+                                        <a href="{{ $mapsHref }}" target="_blank" rel="noopener noreferrer"
+                                            class="w-full inline-flex items-center justify-center {{ $btnRadius }} border border-white/25 bg-white/10 px-5 py-3 text-xs font-bold hover:bg-white/15 transition">
+                                            Directions on Google Maps ↗
                                         </a>
                                     @endif
-                                    @if ($websiteHref)
-                                        <a href="{{ $websiteHref }}" target="_blank" rel="noopener noreferrer" class="hairline-all px-5 py-3 text-xs font-semibold uppercase tracking-[0.18em] editorial-link">
-                                            Official Website ↗
-                                        </a>
+
+                                    @if ($websiteHref || !empty($cc['social_links']))
+                                        <div class="pt-3 border-t border-white/15 flex flex-wrap gap-2">
+                                            @if ($websiteHref)
+                                                <a href="{{ $websiteHref }}" target="_blank" rel="noopener noreferrer"
+                                                    class="rounded-lg border border-white/25 px-3 py-1.5 text-xs font-semibold hover:bg-white/10">Official Website ↗</a>
+                                            @endif
+                                            @foreach ($cc['social_links'] ?? [] as $social)
+                                                @if ($socialHref = $safeUrl($social))
+                                                    <a href="{{ $socialHref }}" target="_blank" rel="noopener noreferrer"
+                                                        class="rounded-lg border border-white/25 px-3 py-1.5 text-xs font-semibold hover:bg-white/10">
+                                                        {{ parse_url($socialHref, PHP_URL_HOST) ?: 'Social' }} ↗
+                                                    </a>
+                                                @endif
+                                            @endforeach
+                                        </div>
                                     @endif
-                                    @foreach ($cc['social_links'] ?? [] as $social)
-                                        @if ($socialHref = $safeUrl($social))
-                                            <a href="{{ $socialHref }}" target="_blank" rel="noopener noreferrer" class="hairline-all px-5 py-3 text-xs font-semibold uppercase tracking-[0.18em] editorial-link">
-                                                {{ parse_url($socialHref, PHP_URL_HOST) ?: 'Link' }} ↗
-                                            </a>
-                                        @endif
-                                    @endforeach
                                 </div>
-                            @endif
+                            </div>
                         </div>
                     </div>
                 </section>
@@ -1088,84 +944,87 @@
     <div x-show="currentLightbox" x-cloak
         role="dialog" aria-modal="true" aria-label="Gallery photo viewer"
         @click="closeLightbox()"
-        class="fixed inset-0 z-50 bg-black/95 flex flex-col items-center justify-between gap-3 p-4 sm:p-8">
+        class="fixed inset-0 z-50 bg-black/90 flex flex-col items-center justify-between gap-3 p-4 sm:p-8">
         <div class="w-full max-w-5xl flex items-center justify-between gap-3" @click.stop>
-            <span class="text-xs font-medium tracking-widest uppercase text-white/80" x-text="galleryItems.length ? ((lightboxIndex + 1) + ' / ' + galleryItems.length) : ''"></span>
+            <span class="text-xs font-semibold text-white/90" x-text="galleryItems.length ? ((lightboxIndex + 1) + ' / ' + galleryItems.length) : ''"></span>
             <button type="button" x-ref="lightboxClose" @click="closeLightbox()"
-                class="border border-white/40 bg-black px-4 py-2 text-xs font-semibold uppercase tracking-widest text-white hover:bg-white hover:text-black cursor-pointer">
-                Close ×
+                class="rounded-full border border-white/35 bg-black/80 px-4 py-2 text-xs font-bold text-white hover:bg-white hover:text-black cursor-pointer">
+                Close ✕
             </button>
         </div>
 
         <div class="flex-1 min-h-0 w-full flex items-center justify-center" @click.stop>
             <img :src="currentLightbox?.url" :alt="currentLightbox?.alt || ''"
-                class="max-h-[74vh] max-w-full border border-white/20 object-contain">
+                class="max-h-[72vh] max-w-full rounded-2xl border border-white/20 shadow-2xl object-contain">
         </div>
 
         <div x-show="galleryItems.length > 1" @click.stop class="w-full max-w-xs flex items-center justify-center gap-3 pb-2">
             <button type="button" @click="prevLightbox()" aria-label="Previous photo"
-                class="flex-1 border border-white/40 bg-black px-4 py-2.5 text-xs font-semibold uppercase tracking-widest text-white hover:bg-white hover:text-black cursor-pointer">
+                class="flex-1 rounded-full border border-white/35 bg-black/80 px-4 py-2.5 text-xs font-bold text-white hover:bg-white hover:text-black cursor-pointer">
                 ← Prev
             </button>
             <button type="button" @click="nextLightbox()" aria-label="Next photo"
-                class="flex-1 border border-white/40 bg-black px-4 py-2.5 text-xs font-semibold uppercase tracking-widest text-white hover:bg-white hover:text-black cursor-pointer">
+                class="flex-1 rounded-full border border-white/35 bg-black/80 px-4 py-2.5 text-xs font-bold text-white hover:bg-white hover:text-black cursor-pointer">
                 Next →
             </button>
         </div>
     </div>
 
-    {{-- Designed Footer: Wordmark + Verified Contact Lines Only --}}
-    <footer class="py-14 sm:py-16 px-5 sm:px-8 editorial-alt">
-        <div class="max-w-7xl mx-auto flex flex-col md:flex-row md:items-start justify-between gap-10 pb-10 hairline-b">
-            <div class="space-y-3">
+    {{-- Multi-Column Modern Footer (Verified Contact Lines Only) --}}
+    <footer class="surface-alt border-t py-14">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-12 gap-10 pb-10 border-b" style="border-color: var(--border-ink);">
+            <div class="md:col-span-5 space-y-3">
                 <a href="#" class="wordmark inline-flex items-center gap-3" aria-label="{{ $project->business_name }}">
                     <svg class="h-8 w-8 shrink-0" viewBox="0 0 48 48" role="img" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-                        <rect x="2" y="2" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.25" opacity="0.35"/>
-                        <rect x="6" y="6" width="36" height="36" fill="none" stroke="{{ $accentColor }}" stroke-width="1"/>
-                        <text x="24" y="30" text-anchor="middle" fill="currentColor"
-                            style="font-family: var(--font-display); font-weight: 600; font-size: {{ mb_strlen($initials) > 1 ? '15px' : '19px' }}; letter-spacing: 0.08em;">{{ $initials }}</text>
+                        <rect x="2" y="2" width="44" height="44" rx="12" fill="{{ $primaryColor }}"/>
+                        <rect x="5" y="5" width="38" height="38" rx="9" fill="none" stroke="{{ $accentColor }}" stroke-width="1.5"/>
+                        <text x="24" y="30" text-anchor="middle" fill="{{ $primaryBtnText }}"
+                            style="font-family: var(--font-display); font-weight: 700; font-size: {{ mb_strlen($initials) > 1 ? '15px' : '19px' }}; letter-spacing: 0.06em;">{{ $initials }}</text>
                     </svg>
-                    <span class="font-display text-xl font-semibold tracking-wide" style="color: var(--text-ink);">{{ $project->business_name }}</span>
+                    <span class="font-display text-xl font-bold" style="color: var(--text-ink);">{{ $project->business_name }}</span>
                 </a>
+                @if ($heroCity)
+                    <p class="text-xs ink-muted">{{ $heroCity }}</p>
+                @endif
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-x-10 gap-y-4 text-xs">
+            <div class="md:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-6 text-xs">
                 @if (!empty($ccGlobal['phone']))
                     <div>
-                        <p class="uppercase tracking-[0.2em] ink-muted text-[10px]">Phone</p>
-                        <a href="tel:{{ preg_replace('/[^+\d]/', '', $ccGlobal['phone']) }}" class="mt-1 inline-block font-medium editorial-link">{{ $ccGlobal['phone'] }}</a>
+                        <p class="font-bold uppercase tracking-wider ink-muted text-[11px]">Phone</p>
+                        <a href="tel:{{ preg_replace('/[^+\d]/', '', $ccGlobal['phone']) }}" class="mt-1.5 inline-block font-semibold hover:underline">{{ $ccGlobal['phone'] }}</a>
                     </div>
                 @endif
                 @if (!empty($ccGlobal['email']))
                     <div>
-                        <p class="uppercase tracking-[0.2em] ink-muted text-[10px]">Email</p>
-                        <a href="mailto:{{ $ccGlobal['email'] }}" class="mt-1 inline-block font-medium editorial-link break-all">{{ $ccGlobal['email'] }}</a>
+                        <p class="font-bold uppercase tracking-wider ink-muted text-[11px]">Email</p>
+                        <a href="mailto:{{ $ccGlobal['email'] }}" class="mt-1.5 inline-block font-semibold hover:underline break-all">{{ $ccGlobal['email'] }}</a>
                     </div>
                 @endif
                 @if (!empty($ccGlobal['address']) || !empty($ccGlobal['city']))
                     <div>
-                        <p class="uppercase tracking-[0.2em] ink-muted text-[10px]">Location</p>
-                        <p class="mt-1 font-medium">{{ trim(($ccGlobal['address'] ?? '') . (!empty($ccGlobal['address']) && !empty($ccGlobal['city']) ? ', ' : '') . ($ccGlobal['city'] ?? '')) }}</p>
+                        <p class="font-bold uppercase tracking-wider ink-muted text-[11px]">Location</p>
+                        <p class="mt-1.5 font-semibold">{{ trim(($ccGlobal['address'] ?? '') . (!empty($ccGlobal['address']) && !empty($ccGlobal['city']) ? ', ' : '') . ($ccGlobal['city'] ?? '')) }}</p>
                     </div>
                 @endif
                 @if (!empty($ccGlobal['hours']))
                     <div>
-                        <p class="uppercase tracking-[0.2em] ink-muted text-[10px]">Schedule</p>
-                        <p class="mt-1 font-medium">{{ $ccGlobal['hours'] }}</p>
+                        <p class="font-bold uppercase tracking-wider ink-muted text-[11px]">Schedule</p>
+                        <p class="mt-1.5 font-semibold">{{ $ccGlobal['hours'] }}</p>
                     </div>
                 @endif
                 @if ($footerWebsite = $safeUrl($ccGlobal['website'] ?? null))
                     <div>
-                        <p class="uppercase tracking-[0.2em] ink-muted text-[10px]">Website</p>
-                        <a href="{{ $footerWebsite }}" target="_blank" rel="noopener noreferrer" class="mt-1 inline-block font-medium editorial-link">{{ parse_url($footerWebsite, PHP_URL_HOST) ?: 'Website' }} ↗</a>
+                        <p class="font-bold uppercase tracking-wider ink-muted text-[11px]">Website</p>
+                        <a href="{{ $footerWebsite }}" target="_blank" rel="noopener noreferrer" class="mt-1.5 inline-block font-semibold hover:underline">{{ parse_url($footerWebsite, PHP_URL_HOST) ?: 'Website' }} ↗</a>
                     </div>
                 @endif
             </div>
         </div>
 
-        <div class="max-w-7xl mx-auto pt-6 flex flex-wrap items-center justify-between gap-3 text-[11px] ink-muted">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 flex flex-wrap items-center justify-between gap-3 text-xs ink-muted">
             <span>© {{ date('Y') }} {{ $project->business_name }}</span>
-            <span>Published exclusively from verified business information.</span>
+            <span>Built strictly from verified business facts.</span>
         </div>
     </footer>
 

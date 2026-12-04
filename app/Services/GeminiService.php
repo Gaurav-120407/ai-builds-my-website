@@ -259,7 +259,7 @@ PROMPT;
         $photosJson = json_encode($photos, JSON_PRETTY_PRINT);
 
         $prompt = <<<PROMPT
-You are crafting editorial copy and structural metadata for a studio-grade business website using ONLY the verified facts below.
+You are crafting copy and visual direction for a flagship 2026-era modern business website using ONLY the verified facts below.
 
 STRICT GOLDEN RULE:
 - Return COPY and STRUCTURE ONLY. NEVER invent facts, prices, addresses, phone numbers, emails, opening hours, awards, star ratings, testimonials, reviews, staff names, founding years, "family-owned since...", "award-winning", "trusted by thousands", "our famous...", or any dish/service that is not explicitly in VERIFIED FACTS.
@@ -268,13 +268,13 @@ STRICT GOLDEN RULE:
 - If "description" in VERIFIED FACTS is null or empty, set about.story strictly to the verified business_name and city only—do NOT invent a brand story.
 - For services.items, include ONLY verified service names and verified prices from VERIFIED FACTS—set description to "" unless a verified description already exists in VERIFIED FACTS.
 
-PRESET & EDITORIAL DESIGN SYSTEM:
-Choose ONE of the 5 presets (`luxury`, `classic`, `warm`, `bold`, `modern`) matching the business's real character, paired with an editorial palette (`>= 4.5:1` WCAG text contrast):
-- `luxury`: obsidian dark surface (`#09090b`), champagne/gold quiet accent (`#d4af37`), crisp cream body ink (`#f5f0e6`), huge `Cormorant Garamond` display serif (`editorial`, `editorial_split`). Ideal for fine jewelry, haute couture, bespoke architecture, luxury dining.
-- `classic`: warm ivory paper (`#faf7f1`), parchment alt (`#f2ede3`), deep ink text (`#1a1917`), understated heritage primary/accent (`#1e293b` / `#7c2d12`), hotel-brochure editorial pacing (`editorial`, `editorial_split`). Ideal for clinics, law, heritage hospitality, retail salons.
-- `warm`: clay and cream editorial (`#f8f1e7` surface, `#efe3d2` clay alt, `#241914` espresso ink, `#9a3412` / `#c2410c` terracotta accent, `warm_serif`, `menu_atelier`). Ideal for bakeries, cafés, catering, artisan food studios.
-- `bold`: high-contrast obsidian (`#09090b`) or stark paper (`#fafafa`), hard edges, one saturated accent (`#dc2626`, `#2563eb`, `#ef4444`), enormous condensed/grotesque type (`bold_display`, `bold_studio`). Ideal for gyms, creative agencies, music/auto studios.
-- `modern`: crisp architectural off-white (`#f8fafc`), hairline dividers, deep slate ink (`#0f172a`), focused single accent (`#0ea5e9`, `#00b4d8`, `#10b981`), tight typographic grid (`geometric`, `bento_tech` or `catalog_grid`). Ideal for fintech, optical, SaaS, medical, modern retail.
+MODERN 2026 UI/UX & INDUSTRY COLOR THEORY DIRECTION:
+Design a crisp, contemporary product-grade web presence (like top modern SaaS, retail flagship, food delivery, or boutique apps—NOT a plain 2010 brochure) with >= 4.5:1 WCAG contrast:
+- Fintech / SaaS / Analytics / Payments: `preset`: "modern" or "bold", `layout_style`: "bento_tech", `font_pairing`: "geometric", crisp Slate/Midnight primary (`#0a192f` or `#0f172a`), Ice/Slate surface (`#f8fafc` or `#0b1120`), vibrant Cobalt/Cyan/Emerald accent (`#0ea5e9`, `#10b981`, `#4f46e5`).
+- Optical / Eyewear / Clinics / E-Commerce Retail (e.g., Lenskart, Apple Storefront): `preset`: "modern", `layout_style`: "catalog_grid", `font_pairing`: "geometric", crisp white/cool surface (`#f8fafc`), Deep Navy/Teal primary (`#000042` or `#0f172a`), vibrant Aqua/Cyan/Cobalt accent (`#00b4d8`, `#0284c7`, `#2563eb`).
+- Food Delivery / Restaurants / Bakeries / Cafés: `preset`: "warm", `layout_style`: "menu_atelier", `font_pairing`: "warm_serif", rich Cream surface (`#fffbf5`), Espresso/Terracotta primary (`#431407` or `#7c2d12`), vibrant Saffron/Amber/Crimson accent (`#ea580c`, `#dc2626`, `#d97706`).
+- Fitness / Gyms / Auto / Creative Agencies / Music: `preset`: "bold", `layout_style`: "bold_studio", `font_pairing`: "bold_display", Obsidian Charcoal (`#090d16`), vibrant Electric Red/Amber/Cobalt accent (`#ef4444`, `#f59e0b`, `#3b82f6`).
+- Luxury Boutiques / Fine Dining / Bridal / Bespoke Architecture: `preset`: "luxury" or "classic", `layout_style`: "editorial_split", `font_pairing`: "editorial", Obsidian (`#09090b`) or Bright Ivory (`#faf7f1`), refined Champagne Gold (`#d4af37`) or Bordeaux (`#7c2d12`).
 
 VERIFIED FACTS:
 {$factsJson}
