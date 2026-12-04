@@ -557,15 +557,37 @@ class ProjectController extends Controller
             ->with('success', "Saved changes to '{$title}'.");
     }
 
-    public function updateTheme(UpdateThemeRequest $request, Project $project): RedirectResponse
+    public function updateTheme(UpdateThemeRequest $request, Project $project, WebsiteBuilderService $builder): RedirectResponse
     {
-        $validated = $request->validated();
+        $validated = array_filter($request->validated(), static fn ($v) => $v !== null && $v !== '');
+        $existing = $project->theme_config ?? [];
 
-        if (! empty($project->theme_config['slug_customized'])) {
-            $validated['slug_customized'] = true;
+        // If the user switches presets (e.g., luxury dark -> modern light), drop stale surface/text
+        // overrides unless explicitly submitted in the same request so dark/light flips cleanly.
+        $base = $existing;
+        if (isset($validated['preset'], $existing['preset']) && $validated['preset'] !== $existing['preset']) {
+            foreach (['surface_color', 'surface_alt_color', 'card_color', 'text_color', 'muted_color'] as $surfaceKey) {
+                if (! array_key_exists($surfaceKey, $validated)) {
+                    unset($base[$surfaceKey]);
+                }
+            }
         }
 
-        $project->update(['theme_config' => $validated]);
+        // Preserve backwards compatibility when only preset/primary/accent are submitted,
+        // while keeping extended color-theory & layout tokens synchronized.
+        $merged = array_merge($base, $validated);
+        $hasExtendedInput = array_key_exists('layout_style', $validated)
+            || array_key_exists('font_pairing', $validated)
+            || array_key_exists('surface_color', $validated)
+            || (isset($validated['preset'], $existing['preset']) && $validated['preset'] !== $existing['preset']);
+
+        if ($hasExtendedInput) {
+            $merged = $builder->buildHarmonicTheme($merged, $project->verified_facts ?? [], $base);
+        } elseif (! empty($existing['slug_customized'])) {
+            $merged['slug_customized'] = true;
+        }
+
+        $project->update(['theme_config' => $merged]);
 
         return redirect()
             ->route('projects.editor', $project)

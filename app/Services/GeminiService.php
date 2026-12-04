@@ -265,7 +265,16 @@ STRICT GOLDEN RULE:
 - NEVER invent facts, prices, addresses, phone numbers, emails, opening hours, awards, years in business, or customer testimonials.
 - If a fact (like phone, email, address, hours, or services) is null or empty in the verified facts, keep it empty/omitted—do NOT write placeholder text like "123 Main St" or "info@example.com".
 - For photos, ONLY reference photo IDs present in AVAILABLE PHOTOS.
-- Default the theme preset to "luxury" (primary_color "#09090b", accent_color "#d4af37") for an elevated, trustworthy flagship aesthetic unless the business clearly specifies different brand colors.
+
+BRAND DESIGN, COLOR THEORY & LAYOUT DIRECTION (CRITICAL):
+- Do NOT reuse a generic black-and-gold theme. Design a bespoke visual identity that genuinely fits this business's industry, brand recognition, and target audience using proper color theory (60% clean surface, 30% structural primary/secondary, 10% vibrant accent with >= 4.5:1 WCAG text contrast):
+  * Fintech / SaaS / Analytics / Payments: Clean Slate/Ice or Deep Midnight Navy (#0a192f or #f8fafc surface), Slate/Indigo primary (#0f172a or #1e293b), Crisp Electric Teal/Emerald/Cobalt accent (#0ea5e9, #10b981, or #4f46e5), layout_style "bento_tech", font_pairing "geometric", preset "modern" or "bold".
+  * Eyewear / Optical / Dental / Medical / Wellness Clinics (e.g., Lenskart, clinics): Crisp White/Cool Mist surface (#f8fafc), Deep Navy/Teal-Slate primary (#000042 or #0f172a or #0d4f4f), Vibrant Aqua/Teal/Coral accent (#00b4d8, #0891b2, or #0284c7), layout_style "catalog_grid" or "bento_tech", font_pairing "geometric", preset "modern".
+  * Food Delivery / Restaurants / Bakeries / Cafes: Appetizing Warm Cream/Alabaster surface (#fffbf5 or #faf5ee), Espresso/Forest/Terracotta primary (#431407, #7c2d12, or #14532d), Warm Saffron/Crimson/Citrus accent (#ea580c, #dc2626, or #d97706), layout_style "menu_atelier", font_pairing "warm_serif", preset "warm".
+  * E-Commerce / Retail / Fashion / Home Goods: Crisp Gallery White/Warm Stone surface (#ffffff or #fafaf9), Charcoal/Forest/Plum primary (#18181b or #064e3b), Distinct Brand accent (#e11d48, #2563eb, or #c2410c), layout_style "catalog_grid", font_pairing "editorial" or "geometric", preset "classic" or "modern".
+  * Fitness / Gym / Sports / Auto / Creative Studios: High-contrast Dark Charcoal (#09090b or #111827 surface), Kinetic Volt/Crimson/Cobalt accent (#ef4444, #f59e0b, or #3b82f6), layout_style "bold_studio", font_pairing "bold_display", preset "bold".
+  * Luxury Jewelry / Fine Dining / Bridal Couture / Bespoke Architecture: Editorial Ivory or Obsidian Charcoal with tailored Champagne/Burgundy/Bronze harmony, layout_style "editorial_split", font_pairing "editorial", preset "luxury" or "classic".
+- Ensure "surface_color", "surface_alt_color", "card_color", "text_color", and "muted_color" form a cohesive high-contrast palette (dark ink on light surfaces; bright cream/slate ink on dark surfaces).
 
 VERIFIED FACTS:
 {$factsJson}
@@ -277,8 +286,16 @@ Return ONLY valid JSON matching this schema:
 {
   "theme": {
     "preset": "luxury|modern|warm|bold|classic",
-    "primary_color": "#09090b",
-    "accent_color": "#d4af37"
+    "layout_style": "bento_tech|menu_atelier|catalog_grid|editorial_split|bold_studio",
+    "font_pairing": "geometric|warm_serif|editorial|modern|bold_display",
+    "primary_color": "#0f172a",
+    "accent_color": "#0ea5e9",
+    "secondary_color": "#1e293b",
+    "surface_color": "#f8fafc",
+    "surface_alt_color": "#ffffff",
+    "card_color": "#ffffff",
+    "text_color": "#0f172a",
+    "muted_color": "#475569"
   },
   "sections": {
     "hero": {

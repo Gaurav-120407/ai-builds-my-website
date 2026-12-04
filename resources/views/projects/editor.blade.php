@@ -78,28 +78,50 @@
             {{-- Theme & URL Card --}}
             <div class="obsidian-card rounded-2xl p-5 space-y-4">
                 <div>
-                    <h2 class="text-xs font-bold uppercase tracking-[0.18em] text-[#e5c158] mb-3">Visual Theme &amp; Palette</h2>
-                    <form action="{{ route('projects.theme.update', $project) }}" method="POST" class="grid grid-cols-3 gap-3 items-end">
+                    <h2 class="text-xs font-bold uppercase tracking-[0.18em] text-[#e5c158] mb-3">Visual Theme, Layout &amp; Palette</h2>
+                    <form action="{{ route('projects.theme.update', $project) }}" method="POST" class="space-y-3">
                         @csrf
                         @method('PUT')
-                        <div>
-                            <label for="theme_preset" class="block text-[11px] font-semibold text-[#cfc8ba] mb-1">Preset</label>
-                            <select id="theme_preset" name="preset" class="w-full rounded-lg border border-white/15 bg-[#0b0b0e] px-2.5 py-2 text-xs text-[#f7f2e8] focus:border-[#d4af37] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e5c158]">
-                                @foreach (['luxury' => 'Black & Gold', 'bold' => 'Midnight', 'classic' => 'Classic Serif', 'warm' => 'Warm Ivory', 'modern' => 'Modern Clean'] as $val => $label)
-                                    <option value="{{ $val }}" @selected(($theme['preset'] ?? 'luxury') === $val)>{{ $label }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div>
-                            <label for="theme_primary_color" class="block text-[11px] font-semibold text-[#cfc8ba] mb-1">Primary</label>
-                            <input id="theme_primary_color" type="color" name="primary_color" value="{{ $theme['primary_color'] ?? '#09090b' }}" class="h-8 w-full rounded border border-white/15 bg-[#0b0b0e] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e5c158]">
-                        </div>
-                        <div class="flex items-end gap-2">
-                            <div class="flex-1">
-                                <label for="theme_accent_color" class="block text-[11px] font-semibold text-[#cfc8ba] mb-1">Gold / Accent</label>
-                                <input id="theme_accent_color" type="color" name="accent_color" value="{{ $theme['accent_color'] ?? '#d4af37' }}" class="h-8 w-full rounded border border-white/15 bg-[#0b0b0e] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e5c158]">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label for="theme_preset" class="block text-[11px] font-semibold text-[#cfc8ba] mb-1">Tone Preset</label>
+                                <select id="theme_preset" name="preset" class="w-full rounded-lg border border-white/15 bg-[#0b0b0e] px-2.5 py-2 text-xs text-[#f7f2e8] focus:border-[#d4af37] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e5c158]">
+                                    @foreach (['modern' => 'Modern Clean', 'bold' => 'Bold Tech Dark', 'warm' => 'Warm Ivory', 'classic' => 'Classic Editorial', 'luxury' => 'Luxury Dark'] as $val => $label)
+                                        <option value="{{ $val }}" @selected(($theme['preset'] ?? 'modern') === $val)>{{ $label }}</option>
+                                    @endforeach
+                                </select>
                             </div>
-                            <button type="submit" class="gold-btn rounded-lg px-3 py-2 text-xs font-bold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f7e3a1]">Apply</button>
+                            <div>
+                                <label for="theme_layout_style" class="block text-[11px] font-semibold text-[#cfc8ba] mb-1">Layout Architecture</label>
+                                <select id="theme_layout_style" name="layout_style" class="w-full rounded-lg border border-white/15 bg-[#0b0b0e] px-2.5 py-2 text-xs text-[#f7f2e8] focus:border-[#d4af37] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e5c158]">
+                                    @foreach (['bento_tech' => 'Bento Tech / Fintech', 'catalog_grid' => 'Catalog & Retail Grid', 'menu_atelier' => 'Menu & Hospitality', 'editorial_split' => 'Editorial Split', 'bold_studio' => 'Bold Studio'] as $val => $label)
+                                        <option value="{{ $val }}" @selected(($theme['layout_style'] ?? 'editorial_split') === $val)>{{ $label }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <label for="theme_font_pairing" class="block text-[11px] font-semibold text-[#cfc8ba] mb-1">Typography</label>
+                                <select id="theme_font_pairing" name="font_pairing" class="w-full rounded-lg border border-white/15 bg-[#0b0b0e] px-2.5 py-2 text-xs text-[#f7f2e8] focus:border-[#d4af37] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e5c158]">
+                                    @foreach (['modern' => 'Outfit + Sans', 'geometric' => 'Space Grotesk + Inter', 'warm_serif' => 'Fraunces + DM Sans', 'editorial' => 'Cormorant + Sans', 'bold_display' => 'Syne + Sans'] as $val => $label)
+                                        <option value="{{ $val }}" @selected(($theme['font_pairing'] ?? 'modern') === $val)>{{ $label }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 items-end">
+                            <div>
+                                <label for="theme_primary_color" class="block text-[11px] font-semibold text-[#cfc8ba] mb-1">Primary Brand</label>
+                                <input id="theme_primary_color" type="color" name="primary_color" value="{{ $theme['primary_color'] ?? '#0f172a' }}" class="h-8 w-full rounded border border-white/15 bg-[#0b0b0e] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e5c158]">
+                            </div>
+                            <div>
+                                <label for="theme_accent_color" class="block text-[11px] font-semibold text-[#cfc8ba] mb-1">Accent CTA</label>
+                                <input id="theme_accent_color" type="color" name="accent_color" value="{{ $theme['accent_color'] ?? '#0284c7' }}" class="h-8 w-full rounded border border-white/15 bg-[#0b0b0e] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e5c158]">
+                            </div>
+                            <div>
+                                <label for="theme_surface_color" class="block text-[11px] font-semibold text-[#cfc8ba] mb-1">Surface BG</label>
+                                <input id="theme_surface_color" type="color" name="surface_color" value="{{ $theme['surface_color'] ?? '#ffffff' }}" class="h-8 w-full rounded border border-white/15 bg-[#0b0b0e] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e5c158]">
+                            </div>
+                            <button type="submit" class="gold-btn h-8 rounded-lg px-3 text-xs font-bold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f7e3a1]">Apply Style</button>
                         </div>
                     </form>
                 </div>

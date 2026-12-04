@@ -6,6 +6,7 @@ use App\Models\Project;
 use App\Models\ProjectAsset;
 use App\Models\ProjectSource;
 use App\Models\SiteSection;
+use App\Services\WebsiteBuilderService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -347,5 +348,111 @@ class EditorActionsTest extends TestCase
             ->assertRedirect(route('projects.index'));
 
         $this->assertFalse(Storage::disk('local')->exists($dir));
+    }
+
+    public function test_domain_aware_harmonic_theme_varies_palette_and_layout_by_industry_with_accessible_contrast(): void
+    {
+        /** @var WebsiteBuilderService $builder */
+        $builder = app(WebsiteBuilderService::class);
+
+        $fintech = $builder->buildHarmonicTheme([], [
+            'business_name' => 'PayLedger',
+            'category' => 'Fintech Payments & Analytics',
+        ]);
+        $food = $builder->buildHarmonicTheme([], [
+            'business_name' => 'SpiceRoute Kitchen',
+            'category' => 'Food Delivery & Catering',
+        ]);
+        $eyewear = $builder->buildHarmonicTheme([], [
+            'business_name' => 'ClearView Optical',
+            'category' => 'Eyewear & Optometry Retail',
+        ]);
+
+        $this->assertSame('bento_tech', $fintech['layout_style']);
+        $this->assertSame('geometric', $fintech['font_pairing']);
+        $this->assertSame('menu_atelier', $food['layout_style']);
+        $this->assertSame('warm_serif', $food['font_pairing']);
+        $this->assertSame('catalog_grid', $eyewear['layout_style']);
+
+        $this->assertNotEquals('#d4af37', strtolower($fintech['accent_color']));
+        $this->assertNotEquals('#d4af37', strtolower($food['accent_color']));
+        $this->assertNotEquals('#d4af37', strtolower($eyewear['accent_color']));
+
+        $this->assertNotEquals($fintech['accent_color'], $food['accent_color']);
+        $this->assertNotEquals($food['surface_color'], $fintech['surface_color']);
+
+        foreach ([$fintech, $food, $eyewear] as $theme) {
+            $this->assertGreaterThanOrEqual(
+                4.5,
+                $builder->contrastRatio($theme['text_color'], $theme['surface_color'])
+            );
+            $this->assertGreaterThanOrEqual(
+                4.0,
+                $builder->contrastRatio($theme['muted_color'], $theme['surface_color'])
+            );
+        }
+    }
+
+    public function test_updating_layout_style_font_pairing_and_surface_color_renders_dynamically_on_public_site(): void
+    {
+        $project = Project::create([
+            'business_name' => 'PayFlow Cloud',
+            'slug' => 'payflow-cloud',
+            'city' => 'Bengaluru',
+            'status' => 'published',
+        ]);
+
+        SiteSection::create([
+            'project_id' => $project->id,
+            'section_key' => 'hero',
+            'title' => 'Hero',
+            'content' => ['badge' => 'Fintech', 'headline' => 'Instant Treasury', 'subheadline' => 'Built for teams', 'cta_text' => 'Start'],
+            'is_visible' => true,
+            'sort_order' => 1,
+        ]);
+
+        SiteSection::create([
+            'project_id' => $project->id,
+            'section_key' => 'services',
+            'title' => 'Services',
+            'content' => [
+                'heading' => 'Platform',
+                'items' => [['name' => 'API Payouts', 'description' => 'Fast bank rails', 'price' => 'INR 999']],
+            ],
+            'is_visible' => true,
+            'sort_order' => 2,
+        ]);
+
+        $this->put(route('projects.theme.update', $project), [
+            'preset' => 'bold',
+            'layout_style' => 'bento_tech',
+            'font_pairing' => 'geometric',
+            'primary_color' => '#0f172a',
+            'accent_color' => '#10b981',
+            'surface_color' => '#0b1120',
+        ])->assertRedirect(route('projects.editor', $project));
+
+        $fintechPreview = $this->get(route('sites.show', $project->slug));
+        $fintechPreview->assertOk();
+        $fintechPreview->assertSee('data-layout="bento_tech"', false);
+        $fintechPreview->assertSee('--brand-accent: #10b981', false);
+        $fintechPreview->assertSee('--surface-bg: #0b1120', false);
+        $fintechPreview->assertSee('Space Grotesk', false);
+        $fintechPreview->assertDontSee('#d4af37', false);
+
+        $this->put(route('projects.theme.update', $project), [
+            'preset' => 'warm',
+            'layout_style' => 'menu_atelier',
+            'font_pairing' => 'warm_serif',
+            'primary_color' => '#431407',
+            'accent_color' => '#c2410c',
+        ])->assertRedirect(route('projects.editor', $project));
+
+        $foodPreview = $this->get(route('sites.show', $project->slug));
+        $foodPreview->assertOk();
+        $foodPreview->assertSee('data-layout="menu_atelier"', false);
+        $foodPreview->assertSee('--brand-accent: #c2410c', false);
+        $foodPreview->assertSee('Fraunces', false);
+        $foodPreview->assertDontSee('#09090b', false);
     }
 }

@@ -216,17 +216,7 @@ class WebsiteBuilderService
 
         $generated = $this->gemini->generateWebsiteSections($project);
         $rawTheme = is_array($generated['theme'] ?? null) ? $generated['theme'] : [];
-        $allowedPresets = ['luxury', 'modern', 'warm', 'bold', 'classic'];
-        $hexRegex = '/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/';
-        $existingCustomSlug = ! empty($project->theme_config['slug_customized']);
-        $theme = [
-            'preset' => in_array($rawTheme['preset'] ?? '', $allowedPresets, true) ? $rawTheme['preset'] : 'luxury',
-            'primary_color' => preg_match($hexRegex, (string) ($rawTheme['primary_color'] ?? '')) ? $rawTheme['primary_color'] : '#09090b',
-            'accent_color' => preg_match($hexRegex, (string) ($rawTheme['accent_color'] ?? '')) ? $rawTheme['accent_color'] : '#d4af37',
-        ];
-        if ($existingCustomSlug) {
-            $theme['slug_customized'] = true;
-        }
+        $theme = $this->buildHarmonicTheme($rawTheme, $verifiedFacts, $project->theme_config ?? []);
 
         $sectionsData = $generated['sections'] ?? [];
         $validPhotoIds = $project->photos()->pluck('id')->all();
@@ -469,5 +459,211 @@ class WebsiteBuilderService
         }
 
         return null;
+    }
+
+    /**
+     * Build a WCAG-compliant, domain-aware color-theory theme with layout and font pairings.
+     */
+    public function buildHarmonicTheme(array $rawTheme, array $verifiedFacts, array $existingTheme = []): array
+    {
+        $allowedPresets = ['luxury', 'modern', 'warm', 'bold', 'classic'];
+        $allowedLayouts = ['bento_tech', 'menu_atelier', 'catalog_grid', 'editorial_split', 'bold_studio'];
+        $allowedFonts = ['geometric', 'warm_serif', 'editorial', 'modern', 'bold_display'];
+        $hexRegex = '/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/';
+
+        $fallback = $this->inferDomainPalette($verifiedFacts);
+        $preset = in_array($rawTheme['preset'] ?? '', $allowedPresets, true) ? $rawTheme['preset'] : $fallback['preset'];
+        $layoutStyle = in_array($rawTheme['layout_style'] ?? '', $allowedLayouts, true) ? $rawTheme['layout_style'] : $fallback['layout_style'];
+        $fontPairing = in_array($rawTheme['font_pairing'] ?? '', $allowedFonts, true) ? $rawTheme['font_pairing'] : $fallback['font_pairing'];
+
+        $pickHex = static function (mixed $candidate, string $default) use ($hexRegex): string {
+            $val = trim((string) $candidate);
+            return preg_match($hexRegex, $val) ? strtolower($val) : $default;
+        };
+
+        $primary = $pickHex($rawTheme['primary_color'] ?? null, $fallback['primary_color']);
+        $accent = $pickHex($rawTheme['accent_color'] ?? null, $fallback['accent_color']);
+        $secondary = $pickHex($rawTheme['secondary_color'] ?? null, $fallback['secondary_color']);
+        $surface = $pickHex($rawTheme['surface_color'] ?? null, $fallback['surface_color']);
+        $surfaceAlt = $pickHex($rawTheme['surface_alt_color'] ?? null, $fallback['surface_alt_color']);
+        $card = $pickHex($rawTheme['card_color'] ?? null, $fallback['card_color']);
+        $text = $pickHex($rawTheme['text_color'] ?? null, $fallback['text_color']);
+        $muted = $pickHex($rawTheme['muted_color'] ?? null, $fallback['muted_color']);
+
+        $surfaceIsDark = $this->relativeLuminance($surface) < 0.35;
+        $presetSuggestsLight = in_array($preset, ['classic', 'warm', 'modern'], true);
+        $presetSuggestsDark = in_array($preset, ['luxury', 'bold'], true);
+
+        // Keep surface brightness coherent with the selected preset
+        if ($presetSuggestsLight && $surfaceIsDark) {
+            $surface = $preset === 'warm' ? '#fffbf5' : '#f8fafc';
+            $surfaceAlt = $preset === 'warm' ? '#f5ede0' : '#ffffff';
+            $card = '#ffffff';
+            $surfaceIsDark = false;
+        } elseif ($presetSuggestsDark && ! $surfaceIsDark) {
+            $surface = $preset === 'bold' ? '#090d16' : '#0b0b0f';
+            $surfaceAlt = $preset === 'bold' ? '#111827' : '#121218';
+            $card = $preset === 'bold' ? '#161e2e' : '#17171f';
+            $surfaceIsDark = true;
+        }
+
+        if ($this->contrastRatio($text, $surface) < 4.5) {
+            $text = $surfaceIsDark ? '#f8fafc' : '#0f172a';
+        }
+        if ($this->contrastRatio($muted, $surface) < 4.0) {
+            $muted = $surfaceIsDark ? '#cbd5e1' : '#475569';
+        }
+
+        $theme = [
+            'preset' => $preset,
+            'layout_style' => $layoutStyle,
+            'font_pairing' => $fontPairing,
+            'primary_color' => $primary,
+            'accent_color' => $accent,
+            'secondary_color' => $secondary,
+            'surface_color' => $surface,
+            'surface_alt_color' => $surfaceAlt,
+            'card_color' => $card,
+            'text_color' => $text,
+            'muted_color' => $muted,
+        ];
+
+        if (! empty($existingTheme['slug_customized'])) {
+            $theme['slug_customized'] = true;
+        }
+
+        return $theme;
+    }
+
+    private function inferDomainPalette(array $verifiedFacts): array
+    {
+        $haystack = strtolower(implode(' ', array_filter([
+            $verifiedFacts['business_name'] ?? '',
+            $verifiedFacts['category'] ?? '',
+            $verifiedFacts['tagline'] ?? '',
+            $verifiedFacts['description'] ?? '',
+        ])));
+
+        if (preg_match('/\b(fintech|banking|bank|payments?|pay|finance|saas|software|tech|technology|analytics?|cloud|ai|cybersecurity|crypto|ledger)\b/i', $haystack)) {
+            return [
+                'preset' => 'modern',
+                'layout_style' => 'bento_tech',
+                'font_pairing' => 'geometric',
+                'primary_color' => '#0a192f',
+                'accent_color' => '#0ea5e9',
+                'secondary_color' => '#1e293b',
+                'surface_color' => '#f8fafc',
+                'surface_alt_color' => '#eff6ff',
+                'card_color' => '#ffffff',
+                'text_color' => '#0f172a',
+                'muted_color' => '#475569',
+            ];
+        }
+
+        if (preg_match('/\b(lenskart|optical|optometry|eyewear|glasses|dental|clinic|healthcare|health|medical|pharmacy|hospital|doctor|wellness|spa)\b/i', $haystack)) {
+            return [
+                'preset' => 'modern',
+                'layout_style' => 'catalog_grid',
+                'font_pairing' => 'geometric',
+                'primary_color' => '#000042',
+                'accent_color' => '#00b4d8',
+                'secondary_color' => '#0f766e',
+                'surface_color' => '#f8fafc',
+                'surface_alt_color' => '#ecfeff',
+                'card_color' => '#ffffff',
+                'text_color' => '#0f172a',
+                'muted_color' => '#475569',
+            ];
+        }
+
+        if (preg_match('/\b(food|delivery|restaurant|cafe|coffee|bakery|bistro|kitchen|sweets?|pizza|burger|tea|dining|catering|caterer)\b/i', $haystack)) {
+            return [
+                'preset' => 'warm',
+                'layout_style' => 'menu_atelier',
+                'font_pairing' => 'warm_serif',
+                'primary_color' => '#431407',
+                'accent_color' => '#ea580c',
+                'secondary_color' => '#9a3412',
+                'surface_color' => '#fffbf5',
+                'surface_alt_color' => '#fef3c7',
+                'card_color' => '#ffffff',
+                'text_color' => '#1c1917',
+                'muted_color' => '#57534e',
+            ];
+        }
+
+        if (preg_match('/\b(shop|store|mart|ecommerce|e-commerce|retail|fashion|apparel|boutique|furniture|decor|shoes)\b/i', $haystack)) {
+            return [
+                'preset' => 'classic',
+                'layout_style' => 'catalog_grid',
+                'font_pairing' => 'editorial',
+                'primary_color' => '#18181b',
+                'accent_color' => '#e11d48',
+                'secondary_color' => '#27272a',
+                'surface_color' => '#ffffff',
+                'surface_alt_color' => '#f4f4f5',
+                'card_color' => '#ffffff',
+                'text_color' => '#18181b',
+                'muted_color' => '#52525b',
+            ];
+        }
+
+        if (preg_match('/\b(gym|fitness|sport|sports|crossfit|yoga|auto|automotive|motor|garage|studio|agency|events?|music)\b/i', $haystack)) {
+            return [
+                'preset' => 'bold',
+                'layout_style' => 'bold_studio',
+                'font_pairing' => 'bold_display',
+                'primary_color' => '#111827',
+                'accent_color' => '#ef4444',
+                'secondary_color' => '#1f2937',
+                'surface_color' => '#090d16',
+                'surface_alt_color' => '#111827',
+                'card_color' => '#161e2e',
+                'text_color' => '#f8fafc',
+                'muted_color' => '#cbd5e1',
+            ];
+        }
+
+        return [
+            'preset' => 'classic',
+            'layout_style' => 'editorial_split',
+            'font_pairing' => 'editorial',
+            'primary_color' => '#1e293b',
+            'accent_color' => '#2563eb',
+            'secondary_color' => '#334155',
+            'surface_color' => '#ffffff',
+            'surface_alt_color' => '#f8fafc',
+            'card_color' => '#ffffff',
+            'text_color' => '#0f172a',
+            'muted_color' => '#475569',
+        ];
+    }
+
+    private function relativeLuminance(string $hex): float
+    {
+        $clean = ltrim($hex, '#');
+        if (strlen($clean) === 3) {
+            $clean = $clean[0] . $clean[0] . $clean[1] . $clean[1] . $clean[2] . $clean[2];
+        }
+        $channels = [
+            hexdec(substr($clean, 0, 2)) / 255,
+            hexdec(substr($clean, 2, 2)) / 255,
+            hexdec(substr($clean, 4, 2)) / 255,
+        ];
+        $linear = array_map(
+            static fn (float $c): float => $c <= 0.03928 ? $c / 12.92 : (($c + 0.055) / 1.055) ** 2.4,
+            $channels
+        );
+
+        return 0.2126 * $linear[0] + 0.7152 * $linear[1] + 0.0722 * $linear[2];
+    }
+
+    public function contrastRatio(string $hexA, string $hexB): float
+    {
+        $l1 = $this->relativeLuminance($hexA);
+        $l2 = $this->relativeLuminance($hexB);
+        [$bright, $dark] = $l1 >= $l2 ? [$l1, $l2] : [$l2, $l1];
+
+        return ($bright + 0.05) / ($dark + 0.05);
     }
 }
