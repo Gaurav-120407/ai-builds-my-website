@@ -1,5 +1,7 @@
 # AI Builds My Website
 
+**Live URL:** https://ai-builds-my-website-zeta.vercel.app
+
 An operator studio for turning a small business's existing materials—a name and city, Google Business/Maps link, website or social links, PDFs, price lists, photos, and owner notes—into a multi-section public website backed by MySQL.
 
 ## The Golden Rule
