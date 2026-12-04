@@ -32,6 +32,7 @@ class AssetController extends Controller
             return response($bytes, 200, [
                 'Content-Type' => image_type_to_mime_type($imageType),
                 'X-Content-Type-Options' => 'nosniff',
+                'Cache-Control' => 'public, max-age=3600',
             ]);
         }
 
@@ -46,6 +47,7 @@ class AssetController extends Controller
         return response()->file($fullPath, [
             'Content-Type' => image_type_to_mime_type($imageType),
             'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'public, max-age=3600',
         ]);
     }
 }
