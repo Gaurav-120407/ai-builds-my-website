@@ -10,6 +10,13 @@
     $hexPattern = '/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/';
     $primaryColor = preg_match($hexPattern, (string) ($theme['primary_color'] ?? '')) ? $theme['primary_color'] : '#09090b';
     $accentColor = preg_match($hexPattern, (string) ($theme['accent_color'] ?? '')) ? $theme['accent_color'] : '#d4af37';
+    $siteInitial = mb_strtoupper(mb_substr(trim((string) $verifiedName), 0, 1) ?: 'B');
+    $safeInitialXml = htmlspecialchars($siteInitial, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+    $faviconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
+        . '<rect x="2" y="2" width="60" height="60" rx="14" fill="' . $primaryColor . '" stroke="' . $accentColor . '" stroke-width="4"/>'
+        . '<text x="32" y="43" text-anchor="middle" font-family="Georgia,serif" font-size="34" font-weight="bold" fill="' . $accentColor . '">' . $safeInitialXml . '</text>'
+        . '</svg>';
+    $faviconDataUri = 'data:image/svg+xml,' . rawurlencode($faviconSvg);
 
     $safeUrl = static function (?string $url): ?string {
         $u = trim((string) $url);
@@ -45,6 +52,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ $project->business_name }}{{ $project->city ? ' — ' . $project->city : '' }}</title>
+    <link rel="icon" type="image/svg+xml" href="{{ $faviconDataUri }}">
+    <link rel="alternate icon" href="{{ asset('favicon.ico') }}">
     @if (!empty($metaDescription))
         <meta name="description" content="{{ Str::limit($metaDescription, 155) }}">
         <meta property="og:description" content="{{ Str::limit($metaDescription, 155) }}">
