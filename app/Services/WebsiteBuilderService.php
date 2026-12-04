@@ -330,32 +330,32 @@ class WebsiteBuilderService
                 $content['cover_photo_id'] = ($coverId && in_array($coverId, $validPhotoIds, true))
                     ? $coverId
                     : ($validPhotoIds[0] ?? null);
-                $content['badge'] = $this->stripUnverifiedContactPatterns((string) ($content['badge'] ?? ''), $verifiedFacts);
-                $headline = $this->stripUnverifiedContactPatterns((string) ($content['headline'] ?? ''), $verifiedFacts);
+                $content['badge'] = $this->sanitizeSectionCopy((string) ($content['badge'] ?? ''), $verifiedFacts, $rawNotes);
+                $headline = $this->sanitizeSectionCopy((string) ($content['headline'] ?? ''), $verifiedFacts, $rawNotes);
                 $content['headline'] = $headline !== '' ? $headline : $businessName;
                 $subheadline = $hasConfirmedDescription
-                    ? $this->stripUnverifiedContactPatterns((string) ($content['subheadline'] ?? ''), $verifiedFacts)
+                    ? $this->sanitizeSectionCopy((string) ($content['subheadline'] ?? ''), $verifiedFacts, $rawNotes)
                     : trim((string) ($verifiedFacts['tagline'] ?? $city));
                 $content['subheadline'] = $subheadline;
-                $content['cta_text'] = $this->stripUnverifiedContactPatterns((string) ($content['cta_text'] ?? ''), $verifiedFacts);
+                $content['cta_text'] = $this->sanitizeSectionCopy((string) ($content['cta_text'] ?? ''), $verifiedFacts, $rawNotes);
                 break;
 
             case 'about':
-                $content['heading'] = $this->stripUnverifiedContactPatterns((string) ($content['heading'] ?? 'About ' . $businessName), $verifiedFacts);
+                $content['heading'] = $this->sanitizeSectionCopy((string) ($content['heading'] ?? 'About ' . $businessName), $verifiedFacts, $rawNotes);
                 if ($hasConfirmedDescription) {
-                    $content['story'] = $this->stripUnverifiedContactPatterns((string) ($content['story'] ?? $confirmedDesc), $verifiedFacts);
+                    $content['story'] = $this->sanitizeSectionCopy((string) ($content['story'] ?? $confirmedDesc), $verifiedFacts, $rawNotes);
                 } else {
                     $content['story'] = trim($businessName . ($city !== '' ? ', ' . $city : ''));
                 }
                 $content['highlights'] = array_values(array_filter(array_map(
-                    fn ($h) => is_string($h) ? $this->stripUnverifiedContactPatterns($h, $verifiedFacts) : '',
+                    fn ($h) => is_string($h) ? $this->sanitizeSectionCopy($h, $verifiedFacts, $rawNotes) : '',
                     is_array($content['highlights'] ?? null) ? $content['highlights'] : []
                 )));
                 break;
 
             case 'services':
-                $content['heading'] = $this->stripUnverifiedContactPatterns((string) ($content['heading'] ?? 'What We Offer'), $verifiedFacts);
-                $content['subtitle'] = $this->stripUnverifiedContactPatterns((string) ($content['subtitle'] ?? ''), $verifiedFacts);
+                $content['heading'] = $this->sanitizeSectionCopy((string) ($content['heading'] ?? 'What We Offer'), $verifiedFacts, $rawNotes);
+                $content['subtitle'] = $this->sanitizeSectionCopy((string) ($content['subtitle'] ?? ''), $verifiedFacts, $rawNotes);
 
                 // Strictly lock services items to the user-confirmed verified list so AI cannot invent dishes, prices, or descriptions.
                 $verifiedServices = is_array($verifiedFacts['services'] ?? null) ? $verifiedFacts['services'] : [];
@@ -378,8 +378,8 @@ class WebsiteBuilderService
                 break;
 
             case 'gallery':
-                $content['heading'] = $this->stripUnverifiedContactPatterns((string) ($content['heading'] ?? 'Gallery'), $verifiedFacts);
-                $content['subtitle'] = $this->stripUnverifiedContactPatterns((string) ($content['subtitle'] ?? ''), $verifiedFacts);
+                $content['heading'] = $this->sanitizeSectionCopy((string) ($content['heading'] ?? 'Gallery'), $verifiedFacts, $rawNotes);
+                $content['subtitle'] = $this->sanitizeSectionCopy((string) ($content['subtitle'] ?? ''), $verifiedFacts, $rawNotes);
                 $chosen = array_values(array_intersect(
                     array_map('intval', is_array($content['photo_ids'] ?? null) ? $content['photo_ids'] : []),
                     $validPhotoIds
@@ -388,7 +388,7 @@ class WebsiteBuilderService
                 break;
 
             case 'contact':
-                $content['heading'] = $this->stripUnverifiedContactPatterns((string) ($content['heading'] ?? 'Visit or Contact Us'), $verifiedFacts);
+                $content['heading'] = $this->sanitizeSectionCopy((string) ($content['heading'] ?? 'Visit or Contact Us'), $verifiedFacts, $rawNotes);
                 $content['phone'] = (string) ($verifiedFacts['phone'] ?? '');
                 $content['email'] = (string) ($verifiedFacts['email'] ?? '');
                 $content['address'] = (string) ($verifiedFacts['address'] ?? '');
@@ -401,6 +401,42 @@ class WebsiteBuilderService
         }
 
         return $content;
+    }
+
+    /**
+     * Strip unverified contact patterns, unverified external URLs, and invented promotional clichés not grounded in verified facts.
+     */
+    private function sanitizeSectionCopy(string $text, array $verifiedFacts, string $rawNotes = ''): string
+    {
+        $cleaned = $this->stripUnverifiedContactPatterns($text, $verifiedFacts);
+        if ($cleaned === '') {
+            return '';
+        }
+
+        // Remove any unverified http/https URLs (prevents model-invented stock image or external links in copy)
+        $verifiedWebsiteHost = strtolower((string) parse_url((string) ($verifiedFacts['website'] ?? ''), PHP_URL_HOST));
+        $cleaned = preg_replace_callback('/https?:\/\/[^\s<>"\'\)]+/i', function (array $m) use ($verifiedWebsiteHost): string {
+            $host = strtolower((string) parse_url($m[0], PHP_URL_HOST));
+            return ($verifiedWebsiteHost !== '' && $host === $verifiedWebsiteHost) ? $m[0] : '';
+        }, $cleaned) ?? $cleaned;
+
+        // Strip fabricated editorial clichés if they were never stated in the confirmed description or owner notes
+        $groundingText = strtolower(trim((string) ($verifiedFacts['description'] ?? '') . ' ' . $rawNotes . ' ' . ($verifiedFacts['tagline'] ?? '')));
+        $clichePatterns = [
+            '/\baward[- ]winning\b/i',
+            '/\btrusted by thousands\b/i',
+            '/\b(?:family[- ]owned|established|serving(?:\s+\w+){0,2})\s+since\s+\d{4}\b/i',
+            '/\b(?:\d+(?:\.\d+)?[- ]star\s+(?:rated|reviews?)|rated\s+#?1)\b/i',
+            '/\bour famous\b/i',
+        ];
+        foreach ($clichePatterns as $pattern) {
+            $cleaned = preg_replace_callback($pattern, function (array $m) use ($groundingText): string {
+                return str_contains($groundingText, strtolower($m[0])) ? $m[0] : '';
+            }, $cleaned) ?? $cleaned;
+        }
+
+        $cleaned = preg_replace('/\s{2,}/', ' ', $cleaned) ?? $cleaned;
+        return trim($cleaned, " \t\n\r\0\x0B,:|-");
     }
 
     public function stripUnverifiedContactPatterns(string $text, array $verifiedFacts): string
@@ -496,14 +532,22 @@ class WebsiteBuilderService
 
         // Keep surface brightness coherent with the selected preset
         if ($presetSuggestsLight && $surfaceIsDark) {
-            $surface = $preset === 'warm' ? '#fffbf5' : '#f8fafc';
-            $surfaceAlt = $preset === 'warm' ? '#f5ede0' : '#ffffff';
-            $card = '#ffffff';
+            $surface = match ($preset) {
+                'warm' => '#f8f1e7',
+                'classic' => '#faf7f1',
+                default => '#f8fafc',
+            };
+            $surfaceAlt = match ($preset) {
+                'warm' => '#efe3d2',
+                'classic' => '#f2ede3',
+                default => '#ffffff',
+            };
+            $card = $surfaceAlt;
             $surfaceIsDark = false;
         } elseif ($presetSuggestsDark && ! $surfaceIsDark) {
-            $surface = $preset === 'bold' ? '#090d16' : '#0b0b0f';
-            $surfaceAlt = $preset === 'bold' ? '#111827' : '#121218';
-            $card = $preset === 'bold' ? '#161e2e' : '#17171f';
+            $surface = $preset === 'bold' ? '#09090b' : '#09090b';
+            $surfaceAlt = $preset === 'bold' ? '#111318' : '#111115';
+            $card = $preset === 'bold' ? '#14161d' : '#141418';
             $surfaceIsDark = true;
         }
 
@@ -581,30 +625,30 @@ class WebsiteBuilderService
                 'preset' => 'warm',
                 'layout_style' => 'menu_atelier',
                 'font_pairing' => 'warm_serif',
-                'primary_color' => '#431407',
-                'accent_color' => '#ea580c',
-                'secondary_color' => '#9a3412',
-                'surface_color' => '#fffbf5',
-                'surface_alt_color' => '#fef3c7',
-                'card_color' => '#ffffff',
-                'text_color' => '#1c1917',
-                'muted_color' => '#57534e',
+                'primary_color' => '#3b1f14',
+                'accent_color' => '#9a3412',
+                'secondary_color' => '#7c2d12',
+                'surface_color' => '#f8f1e7',
+                'surface_alt_color' => '#efe3d2',
+                'card_color' => '#f3e8d8',
+                'text_color' => '#241914',
+                'muted_color' => '#5c4b43',
             ];
         }
 
         if (preg_match('/\b(shop|store|mart|ecommerce|e-commerce|retail|fashion|apparel|boutique|furniture|decor|shoes)\b/i', $haystack)) {
             return [
                 'preset' => 'classic',
-                'layout_style' => 'catalog_grid',
+                'layout_style' => 'editorial_split',
                 'font_pairing' => 'editorial',
-                'primary_color' => '#18181b',
-                'accent_color' => '#e11d48',
-                'secondary_color' => '#27272a',
-                'surface_color' => '#ffffff',
-                'surface_alt_color' => '#f4f4f5',
-                'card_color' => '#ffffff',
-                'text_color' => '#18181b',
-                'muted_color' => '#52525b',
+                'primary_color' => '#1a1917',
+                'accent_color' => '#7c2d12',
+                'secondary_color' => '#44403c',
+                'surface_color' => '#faf7f1',
+                'surface_alt_color' => '#f2ede3',
+                'card_color' => '#f5f1e8',
+                'text_color' => '#1a1917',
+                'muted_color' => '#57534e',
             ];
         }
 
@@ -613,14 +657,14 @@ class WebsiteBuilderService
                 'preset' => 'bold',
                 'layout_style' => 'bold_studio',
                 'font_pairing' => 'bold_display',
-                'primary_color' => '#111827',
+                'primary_color' => '#09090b',
                 'accent_color' => '#ef4444',
-                'secondary_color' => '#1f2937',
-                'surface_color' => '#090d16',
-                'surface_alt_color' => '#111827',
-                'card_color' => '#161e2e',
-                'text_color' => '#f8fafc',
-                'muted_color' => '#cbd5e1',
+                'secondary_color' => '#27272a',
+                'surface_color' => '#09090b',
+                'surface_alt_color' => '#111318',
+                'card_color' => '#14161d',
+                'text_color' => '#fafafa',
+                'muted_color' => '#d4d4d8',
             ];
         }
 
@@ -628,14 +672,14 @@ class WebsiteBuilderService
             'preset' => 'classic',
             'layout_style' => 'editorial_split',
             'font_pairing' => 'editorial',
-            'primary_color' => '#1e293b',
-            'accent_color' => '#2563eb',
-            'secondary_color' => '#334155',
-            'surface_color' => '#ffffff',
-            'surface_alt_color' => '#f8fafc',
-            'card_color' => '#ffffff',
-            'text_color' => '#0f172a',
-            'muted_color' => '#475569',
+            'primary_color' => '#1a1917',
+            'accent_color' => '#1e293b',
+            'secondary_color' => '#44403c',
+            'surface_color' => '#faf7f1',
+            'surface_alt_color' => '#f2ede3',
+            'card_color' => '#f5f1e8',
+            'text_color' => '#1a1917',
+            'muted_color' => '#57534e',
         ];
     }
 

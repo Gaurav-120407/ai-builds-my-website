@@ -411,4 +411,104 @@ class GoldenRuleEnforcementTest extends TestCase
         $this->assertEquals('hello@metrogym.in', $project->verified_facts['email']);
         $this->assertEquals('user', $project->extracted_analysis['facts']['phone']['source']);
     }
+
+    public function test_public_html_has_wordmark_with_business_name_omits_unverified_phone_and_forbids_external_stock_urls(): void
+    {
+        config(['services.gemini.key' => 'test-key']);
+
+        $verifiedFacts = [
+            'business_name' => 'Aurelia Jewels',
+            'city' => 'Jaipur',
+            'tagline' => 'Fine Goldsmiths',
+            'description' => null,
+            'phone' => '+91 98290 12345',
+            'email' => null,
+            'address' => 'Johari Bazar',
+            'hours' => null,
+            'website' => null,
+            'google_business_url' => null,
+            'social_links' => [],
+            'services' => [
+                ['name' => 'Custom Bridal Ring', 'description' => 'Hallucinated description should not print', 'price' => 'INR 45,000'],
+            ],
+            'highlights' => [],
+        ];
+
+        Http::fake([
+            'https://generativelanguage.googleapis.com/*' => Http::response([
+                'candidates' => [[
+                    'content' => ['parts' => [['text' => json_encode([
+                        'theme' => ['preset' => 'classic', 'primary_color' => '#1a1917', 'accent_color' => '#7c2d12'],
+                        'sections' => [
+                            'hero' => [
+                                'title' => 'Hero',
+                                'is_visible' => true,
+                                'content' => [
+                                    'badge' => 'Award-winning',
+                                    'headline' => 'Aurelia Jewels — Trusted by thousands Call +91 99999 00000 https://images.unsplash.com/photo-fake',
+                                    'subheadline' => 'https://images.pexels.com/photos/fake.jpg Call 9998887777',
+                                    'cta_text' => 'Call +91 98290 12345',
+                                    'cta_target' => '#contact',
+                                    'cover_photo_id' => 99999,
+                                ],
+                            ],
+                            'about' => [
+                                'title' => 'About',
+                                'is_visible' => true,
+                                'content' => [
+                                    'heading' => 'Story',
+                                    'story' => 'Family-owned since 1920 and award-winning.',
+                                    'highlights' => [],
+                                ],
+                            ],
+                            'services' => [
+                                'title' => 'Services',
+                                'is_visible' => true,
+                                'content' => ['heading' => 'Catalogue', 'subtitle' => '', 'items' => []],
+                            ],
+                            'gallery' => [
+                                'title' => 'Gallery',
+                                'is_visible' => false,
+                                'content' => ['heading' => 'Gallery', 'subtitle' => '', 'photo_ids' => []],
+                            ],
+                            'contact' => [
+                                'title' => 'Contact',
+                                'is_visible' => true,
+                                'content' => ['heading' => 'Visit', 'phone' => '+91 99999 00000'],
+                            ],
+                        ],
+                    ])]]],
+                ]],
+            ], 200),
+        ]);
+
+        $project = Project::create([
+            'business_name' => 'Aurelia Jewels',
+            'city' => 'Jaipur',
+            'slug' => 'aurelia-jewels-jaipur',
+            'status' => 'needs_clarification',
+        ]);
+
+        app(WebsiteBuilderService::class)->generateAndPersistSite($project, $verifiedFacts);
+        $project->update(['status' => 'published', 'published_at' => now()]);
+
+        $res = $this->get(route('sites.show', $project->slug));
+        $res->assertOk();
+
+        $html = $res->getContent();
+        $this->assertMatchesRegularExpression('/class="wordmark[^"]*".*?<svg.*?Aurelia Jewels/s', $html);
+        $this->assertStringContainsString('+91 98290 12345', $html);
+        $this->assertStringContainsString('Aurelia Jewels, Jaipur', $html);
+        $this->assertStringContainsString('Custom Bridal Ring', $html);
+        $this->assertStringContainsString('INR 45,000', $html);
+        $this->assertStringNotContainsString('Hallucinated description should not print', $html);
+        $this->assertStringNotContainsString('99999 00000', $html);
+        $this->assertStringNotContainsString('9998887777', $html);
+        $this->assertStringNotContainsString('images.unsplash.com', $html);
+        $this->assertStringNotContainsString('images.pexels.com', $html);
+        $this->assertStringNotContainsString('aggregateRating', $html);
+        $this->assertStringNotContainsString('Award-winning', $html);
+        $this->assertStringNotContainsString('Trusted by thousands', $html);
+        $this->assertStringNotContainsString('since 1920', $html);
+    }
 }
