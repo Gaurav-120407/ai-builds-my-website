@@ -77,37 +77,6 @@ php artisan test
 
 ---
 
-## 5-Minute Demo Script
-
-Fill in the two bracketed blanks below with real local businesses during recording. Do **not** type or invent phone numbers, street addresses, or reviews that were not extracted from sources or supplied by the real business.
-
-### Business A: Name + City Only (Missing or Conflicting Fact -> Publish)
-- **Fill in before recording:** Business Name = `[Real Business A Name]`, City = `[Real Business A City]`
-
-**Click path:**
-1. On **Studio Home** (`/`), type `[Real Business A Name]` into **Business Name** and `[Real Business A City]` into **City / Neighborhood**. Leave all other fields empty.
-2. Click **Analyze Sources & Craft Website**.
-3. On **Verify Facts** (`/projects/{id}/clarify`), click **View Raw Research ▼** to show the grounded web search notes.
-4. Point out either:
-   - a **Sources Disagree on Some Facts** radio group (select the verified source radio button), or
-   - a field marked `Not found` (leave it blank so the generated site omits it rather than inventing it).
-5. Click **Confirm Verified Facts & Generate Website**.
-6. In **Studio Editor** (`/projects/{id}/editor`), expand `about`, adjust a heading or visible toggle, and click **Save Section Changes**.
-7. Expand `hero`, enter a tone direction (e.g. `concise editorial tone`), click **↻ Regenerate**, and point out that confirmed phone/address/services stay intact.
-8. Click **Publish to Public URL**, then click **View Live Site ↗** to open `/site/{slug}` and verify confirmed facts show while omitted fields do not appear.
-
-### Business B: Blocked Social URL + Photo or Price List -> Supplement -> Publish
-- **Fill in before recording:** Social URL = `[Real Business B Social URL that blocks automated scraping]` + 1 real photo or price-list file (`.jpg`/`.png`/`.pdf`/`.txt`/`.csv`)
-
-**Click path:**
-1. On **Studio Home** (`/`), paste `[Real Business B Social URL]` into **Social Media & Website Links**, and attach the real file under **PDFs & Price Lists** or **Business Photos**.
-2. Click **Analyze Sources & Craft Website**.
-3. On **Verify Facts** (`/projects/{id}/clarify`), locate the `blocked` source card under **Sources Inspected** and point out the plain blocked message instead of a crash or guessed bio.
-4. Inside that blocked source card's inline form, paste real profile text or upload a real screenshot/file, then click **Re-analyze with Pasted Info / Screenshots**.
-5. Review **Verified Facts** (and their provenance badges), then click **Confirm Verified Facts & Generate Website**.
-6. In **Studio Editor** (`/projects/{id}/editor`), toggle **Desktop** / **Mobile** in the Live Preview pane, click **Publish to Public URL**, and click **View Live Site ↗** (`/site/{slug}`) to show the rendered photos/offerings.
-
----
 
 ## Trust Boundary
 
